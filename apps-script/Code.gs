@@ -1,108 +1,116 @@
 /**
  * ============================================================
- * PAPER SKIES — Backend (Google Apps Script)
+ * PAPER SKIES — Backend v4 (Google Apps Script)
  * ============================================================
- * Storage : Google Sheet ("messages" tab, auto-created)
- * Expiry  : messages older than 7 days are hidden + pruned
- * AI      : translation proxied to Anthropic API (key stays here)
+ * Storage : Google Sheet ("messages" tab, auto-created, v3 sheets upgrade in place)
+ * Expiry  : notes older than 7 days are hidden, then pruned
+ * Safety  : multilingual contact/solicitation guard, 3 reports → hidden
+ * Speed   : list is cached 15s; writes are locked so counters never collide
+ * Translate: free built-in Google Translate (Claude if ANTHROPIC_API_KEY is set)
  *
- * SETUP (one time):
- * 1. Create a Google Sheet → Extensions → Apps Script → paste this.
- * 2. Project Settings → Script Properties → add:
- *       ANTHROPIC_API_KEY = sk-ant-xxxxxxxx
- * 3. Deploy → New deployment → Web app
- *       Execute as: Me | Access: Anyone
- * 4. Copy the /exec URL → paste into API_URL in index.html.
+ * UPDATE (keeps the same /exec URL):
+ *   Paste this file over the old one → Save →
+ *   Deploy → Manage deployments → ✏️ → Version: New version → Deploy
  * ============================================================
  */
 
-const WEEK_MS  = 7 * 24 * 60 * 60 * 1000;
-const MAX_TEXT = 500;
-const MAX_LIST = 200;          // max messages returned to clients
-const MODEL    = 'claude-haiku-4-5-20251001';   // fast + cheap for translation
+const WEEK_MS      = 7 * 24 * 60 * 60 * 1000;
+const MAX_TEXT     = 500;
+const MAX_LIST     = 220;
+const REPORT_LIMIT = 3;
+const KINDS        = ['hug', 'metoo', 'alone', 'proud'];
+const MODEL_       = 'claude-haiku-4-5-20251001';
+// columns:          A    B      C      D      E    F      G         H       I
+const HEADER       = ['id','text','lang','mood','ts','hugs','reports','views','reactions'];
 
 /* ---------------- entry points ---------------- */
-
-function doGet(e){
-  return handle_((e && e.parameter) || {});
-}
-
+function doGet(e){ return handle_((e && e.parameter) || {}); }
 function doPost(e){
   let body = {};
   try{ body = JSON.parse(e.postData.contents); }catch(err){}
   return handle_(body);
 }
-
 function handle_(req){
   const action = String(req.action || 'list');
   try{
-    if(action === 'list')      return json_(listMessages_());
-    if(action === 'add')       return json_(addMessage_(req));
-    if(action === 'hug')       return json_(hug_(req));
-    if(action === 'view')      return json_(view_(req));
+    if(action === 'list')      return json_(list_());
+    if(action === 'add')       return json_(add_(req));
+    if(action === 'react')     return json_(react_(req));
+    if(action === 'hug')       return json_(react_({id:req.id, kind:'hug'}));
+    if(action === 'view')      return json_(bump_(req.id, 8));
     if(action === 'report')    return json_(report_(req));
     if(action === 'translate') return json_(translate_(req));
+    if(action === 'ping')      return json_({ok:true, v:4});
     return json_({error:'unknown action'});
   }catch(err){
     return json_({error: String(err && err.message || err)});
   }
 }
-
 function json_(o){
-  return ContentService.createTextOutput(JSON.stringify(o))
-    .setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* ---------------- sheet helpers ---------------- */
-
+/* ---------------- sheet ---------------- */
 function sheet_(){
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName('messages');
   if(!sh){
     sh = ss.insertSheet('messages');
-    sh.appendRow(['id','text','lang','mood','ts','hugs','reports','views']);
+    sh.appendRow(HEADER);
+    sh.setFrozenRows(1);
+  }else if(sh.getLastColumn() < HEADER.length){
+    sh.getRange(1, 1, 1, HEADER.length).setValues([HEADER]);   // upgrade a v3 sheet
   }
   return sh;
 }
+function rowOf_(sh, id){
+  if(!id) return -1;
+  const hit = sh.getRange('A:A').createTextFinder(String(id)).matchEntireCell(true).findNext();
+  return hit ? hit.getRow() : -1;
+}
+function withLock_(fn){
+  const lock = LockService.getScriptLock();
+  lock.waitLock(8000);
+  try{ return fn(); } finally { lock.releaseLock(); }
+}
+function parseR_(json, hugs){
+  let r = {};
+  try{ r = json ? JSON.parse(json) : {}; }catch(e){ r = {}; }
+  KINDS.forEach(function(k){ r[k] = Number(r[k]) || 0; });
+  if(!json && hugs) r.hug = Number(hugs) || 0;                 // rows from before v4
+  return r;
+}
+function invalidate_(){ CacheService.getScriptCache().remove('list4'); }
 
-const REPORT_LIMIT = 3;   // reports needed to auto-hide a message
+/* ---------------- list (cached 15s) ---------------- */
+function list_(){
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('list4');
+  if(hit) return JSON.parse(hit);
 
-/* ---------------- actions ---------------- */
-
-function listMessages_(){
   const sh = sheet_();
   const rows = sh.getDataRange().getValues();
   const now = Date.now();
   const out = [];
-  let hasExpired = false;
-
+  let expired = 0;
   for(let i = 1; i < rows.length; i++){
-    const ts = Number(rows[i][4]);
-    const reports = Number(rows[i][6]) || 0;
-    if(now - ts <= WEEK_MS){
-      if(reports < REPORT_LIMIT){
-        out.push({
-          id: String(rows[i][0]),
-          t:  String(rows[i][1]),
-          l:  String(rows[i][2]),
-          m:  String(rows[i][3]),
-          ts: ts,
-          h:  Number(rows[i][5]) || 0,
-          v:  Number(rows[i][7]) || 0
-        });
-      }
-    }else{
-      hasExpired = true;
-    }
+    const row = rows[i];
+    const ts = Number(row[4]);
+    if(!row[0] || !ts) continue;
+    if(now - ts > WEEK_MS){ expired++; continue; }
+    if((Number(row[6]) || 0) >= REPORT_LIMIT) continue;
+    const r = parseR_(row[8], row[5]);
+    out.push({ id:String(row[0]), t:String(row[1]), l:String(row[2]), m:String(row[3]), ts:ts,
+               h: r.hug, v: Number(row[7]) || 0, r: r });
   }
-
-  // prune expired rows occasionally (cheap housekeeping on read)
-  if(hasExpired && rows.length > 50) prune_(sh);
+  if(expired > 25) withLock_(function(){ prune_(sh); });
 
   const total = Number(PropertiesService.getScriptProperties().getProperty('TOTAL') || 0);
-  return {ok:true, total: Math.max(total, out.length), messages: out.slice(-MAX_LIST)};
+  const res = {ok:true, v:4, total: Math.max(total, out.length), messages: out.slice(-MAX_LIST)};
+  const s = JSON.stringify(res);
+  if(s.length < 95000) cache.put('list4', s, 15);
+  return res;
 }
-
 function prune_(sh){
   const rows = sh.getDataRange().getValues();
   const now = Date.now();
@@ -111,77 +119,55 @@ function prune_(sh){
   }
 }
 
-function addMessage_(req){
+/* ---------------- writes ---------------- */
+function add_(req){
   const text = String(req.text || '').trim().slice(0, MAX_TEXT);
   if(text.length < 2) return {error:'empty'};
   if(findPII_(text))  return {error:'pii'};
-
-  // basic flood control: max 300 live messages
-  const sh = sheet_();
-  if(sh.getLastRow() > 1200) prune_(sh);
-
-  const id = Utilities.getUuid().slice(0, 8);
+  const id = Utilities.getUuid().replace(/-/g,'').slice(0, 10);
   const ts = Date.now();
-  sh.appendRow([
-    id,
-    text,
-    String(req.lang || 'en').slice(0, 8),
-    String(req.mood || '').slice(0, 4),
-    ts,
-    0,
-    0,
-    0
-  ]);
-
-  const props = PropertiesService.getScriptProperties();
-  props.setProperty('TOTAL', String(Number(props.getProperty('TOTAL') || 0) + 1));
-
+  withLock_(function(){
+    const sh = sheet_();
+    if(sh.getLastRow() > 1500) prune_(sh);
+    sh.appendRow([id, text, String(req.lang || 'en').slice(0, 8), String(req.mood || '').slice(0, 4), ts, 0, 0, 0, '']);
+    const props = PropertiesService.getScriptProperties();
+    props.setProperty('TOTAL', String(Number(props.getProperty('TOTAL') || 0) + 1));
+  });
+  invalidate_();
   return {ok:true, id:id, ts:ts};
 }
 
-function hug_(req){
-  const id = String(req.id || '');
-  if(!id) return {error:'no id'};
-  const sh = sheet_();
-  const rows = sh.getDataRange().getValues();
-  for(let i = 1; i < rows.length; i++){
-    if(String(rows[i][0]) === id){
-      const h = (Number(rows[i][5]) || 0) + 1;
-      sh.getRange(i + 1, 6).setValue(h);
-      return {ok:true, h:h};
-    }
-  }
-  return {error:'not found'};
+function react_(req){
+  const kind = KINDS.indexOf(String(req.kind)) > -1 ? String(req.kind) : 'hug';
+  return withLock_(function(){
+    const sh = sheet_();
+    const row = rowOf_(sh, req.id);
+    if(row < 2) return {error:'not found'};
+    const vals = sh.getRange(row, 6, 1, 4).getValues()[0];   // F..I
+    const r = parseR_(vals[3], vals[0]);
+    r[kind]++;
+    sh.getRange(row, 6).setValue(r.hug);
+    sh.getRange(row, 9).setValue(JSON.stringify(r));
+    return {ok:true, r:r};
+  });
+}
+
+function bump_(id, col){
+  return withLock_(function(){
+    const sh = sheet_();
+    const row = rowOf_(sh, id);
+    if(row < 2) return {error:'not found'};
+    const cell = sh.getRange(row, col);
+    const v = (Number(cell.getValue()) || 0) + 1;
+    cell.setValue(v);
+    return {ok:true, n:v};
+  });
 }
 
 function report_(req){
-  const id = String(req.id || '');
-  if(!id) return {error:'no id'};
-  const sh = sheet_();
-  const rows = sh.getDataRange().getValues();
-  for(let i = 1; i < rows.length; i++){
-    if(String(rows[i][0]) === id){
-      const r = (Number(rows[i][6]) || 0) + 1;
-      sh.getRange(i + 1, 7).setValue(r);
-      return {ok:true, hidden: r >= REPORT_LIMIT};
-    }
-  }
-  return {error:'not found'};
-}
-
-function view_(req){
-  const id = String(req.id || '');
-  if(!id) return {error:'no id'};
-  const sh = sheet_();
-  const rows = sh.getDataRange().getValues();
-  for(let i = 1; i < rows.length; i++){
-    if(String(rows[i][0]) === id){
-      const v = (Number(rows[i][7]) || 0) + 1;
-      sh.getRange(i + 1, 8).setValue(v);
-      return {ok:true, v:v};
-    }
-  }
-  return {error:'not found'};
+  const res = bump_(req.id, 7);
+  if(res.ok && res.n >= REPORT_LIMIT) invalidate_();
+  return res.ok ? {ok:true, hidden: res.n >= REPORT_LIMIT} : res;
 }
 
 /* ---------------- GLOBAL content guard (server side — the real gate) ----------------
@@ -297,7 +283,7 @@ function translateWithClaude_(text, lang, apiKey){
       contentType: 'application/json',
       headers: {'x-api-key': apiKey, 'anthropic-version': '2023-06-01'},
       payload: JSON.stringify({
-        model: MODEL,
+        model: MODEL_,
         max_tokens: 800,
         messages: [{role:'user', content:
           'Translate the following anonymous message into ' + lang +

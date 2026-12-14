@@ -2,1305 +2,182 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paper Skies — say the thing you can't tell anyone</title>
-<meta name="description" content="An anonymous place to get it off your chest. Your note folds into a paper plane and orbits the Earth for 7 days — read by strangers everywhere, then gone forever.">
+<meta name="description" content="Write what you can't say out loud. It folds into a paper plane and circles a live Earth for 7 days — read by strangers everywhere, then gone forever. Anonymous. No accounts.">
 <meta property="og:title" content="Paper Skies 🛩️">
-<meta property="og:description" content="Say the thing you can't tell anyone. Your note becomes a paper plane orbiting Earth for 7 days, then it's gone forever.">
+<meta property="og:description" content="Say the thing you can't tell anyone. Your note circles a live Earth for 7 days, then it's gone forever.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#04060d">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛩️</text></svg>">
+<meta property="og:image" content="https://abdullah5544.github.io/paper-skies/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#03050b">
+<link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Paper Skies">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --space:#04060d;
-    --ink:#eef2ff;
-    --dim:#8a93b5;
-    --pad:#fdf6b8;
-    --pad-line:#a8c6e8;
-    --pad-margin:#e88a8a;
-    --pad-ink:#1f2a44;
-    --accent:#ffd166;
-    --accent-deep:#f4a63a;
-    --safe-b: env(safe-area-inset-bottom, 0px);
-    --safe-t: env(safe-area-inset-top, 0px);
-  }
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden}
-  body{background:var(--space);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif}
-  #scene{position:fixed;inset:0;display:block;cursor:grab}
-  #scene.grabbing{cursor:grabbing}
-  #vignette{
-    position:fixed;inset:0;pointer-events:none;z-index:5;
-    background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(2,4,10,.55) 100%);
-  }
-
-  /* ---------- top bar ---------- */
-  header{
-    position:fixed;top:var(--safe-t);right:0;left:0;z-index:20;
-    display:flex;align-items:flex-start;justify-content:space-between;
-    padding:14px 18px;pointer-events:none;
-  }
-  .brand h1{font-size:19px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.7)}
-  .brand h1 span{color:var(--accent)}
-  .brand p{font-size:11px;color:var(--dim)}
-  .hud{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-  .chip{
-    font-size:11px;color:var(--dim);
-    background:rgba(10,14,28,.45);border:1px solid rgba(255,255,255,.09);
-    padding:6px 12px;border-radius:999px;backdrop-filter:blur(10px);
-    white-space:nowrap;
-  }
-  .chip b{color:var(--accent);font-weight:700}
-  .hudBtns{display:flex;gap:6px}
-  .hudBtn{
-    pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.09);
-    background:rgba(10,14,28,.45);color:var(--dim);
-    font-size:12px;padding:5px 11px;border-radius:999px;backdrop-filter:blur(10px);
-    font-family:inherit;transition:color .2s;
-  }
-  .hudBtn.on, .hudBtn:hover{color:var(--accent)}
-  #mineChip{
-    pointer-events:auto;cursor:pointer;display:none;
-    font-size:11px;color:var(--ink);
-    background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.4);
-    padding:6px 12px;border-radius:999px;backdrop-filter:blur(10px);
-    animation:mineGlow 3s ease-in-out infinite;
-  }
-  @keyframes mineGlow{0%,100%{box-shadow:0 0 0 rgba(255,209,102,0)}50%{box-shadow:0 0 16px rgba(255,209,102,.25)}}
-
-  /* ---------- bottom actions ---------- */
-  footer{
-    position:fixed;bottom:var(--safe-b);right:0;left:0;z-index:20;
-    display:flex;flex-direction:column;align-items:center;gap:10px;
-    padding:0 20px 22px;pointer-events:none;
-  }
-  .hint{font-size:11px;color:var(--dim);text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.9)}
-  .actions{display:flex;gap:10px;align-items:center}
-  #writeBtn{
-    pointer-events:auto;
-    font-family:inherit;font-size:16px;font-weight:700;color:#3a2c05;
-    background:linear-gradient(135deg,var(--accent),var(--accent-deep));
-    border:none;border-radius:999px;padding:14px 32px;cursor:pointer;
-    box-shadow:0 6px 30px rgba(255,209,102,.4), inset 0 1px 0 rgba(255,255,255,.5);
-    transition:transform .15s ease, box-shadow .15s ease;
-    letter-spacing:.3px;
-  }
-  #writeBtn:hover{transform:translateY(-2px);box-shadow:0 10px 40px rgba(255,209,102,.55), inset 0 1px 0 rgba(255,255,255,.5)}
-  #catchBtn{
-    pointer-events:auto;font-family:inherit;font-size:13px;font-weight:600;
-    color:var(--ink);background:rgba(10,14,28,.5);
-    border:1px solid rgba(255,255,255,.16);border-radius:999px;
-    padding:13px 20px;cursor:pointer;backdrop-filter:blur(10px);
-    transition:transform .15s ease, background .2s;
-  }
-  #catchBtn:hover{transform:translateY(-2px);background:rgba(255,255,255,.12)}
-  #writeBtn:focus-visible,#catchBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
-
-  /* ---------- overlays ---------- */
-  .overlay{
-    position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
-    background:rgba(2,4,10,.66);backdrop-filter:blur(10px);
-    opacity:0;pointer-events:none;transition:opacity .3s ease;padding:16px;
-  }
-  .overlay.show{opacity:1;pointer-events:auto}
-
-  /* ---------- legal pad ---------- */
-  .pad{
-    width:min(540px,100%);
-    background:
-      linear-gradient(to right, transparent 0 44px, var(--pad-margin) 44px 45px, transparent 45px 47px, var(--pad-margin) 47px 48px, transparent 48px),
-      repeating-linear-gradient(var(--pad) 0 30px, var(--pad-line) 30px 31px),
-      var(--pad);
-    color:var(--pad-ink);
-    border-radius:6px 6px 10px 10px;
-    padding:20px 22px 16px 60px;
-    box-shadow:0 40px 100px rgba(0,0,0,.8), 0 2px 0 #e8df9a inset;
-    position:relative;
-  }
-  .pad::before{
-    content:"";position:absolute;top:0;left:0;right:0;height:14px;
-    background:linear-gradient(#c9b96a,#b3a352);border-radius:6px 6px 0 0;
-  }
-  .padTitle{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6b6230;margin:10px 0 2px}
-  .padSub{font-size:11px;color:#8f854e;margin-bottom:6px}
-  #msgInput{
-    width:100%;min-height:150px;resize:none;border:none;background:transparent;
-    font-family:'Caveat',cursive;font-size:26px;line-height:31px;color:var(--pad-ink);
-    outline:none;padding-top:5px;
-  }
-  #msgInput::placeholder{color:#a9a06a}
-  .moods{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-  .mood{
-    font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
-    border:1.5px solid #d6c982;background:#fffdec;color:#6b6230;
-    border-radius:999px;padding:6px 12px;transition:all .15s;
-  }
-  .mood.sel{background:#1c2b3a;color:#fff;border-color:#1c2b3a}
-  .padFoot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:10px;flex-wrap:wrap}
-  #charCount{font-size:11px;color:#8f854e}
-  .btns{display:flex;gap:8px}
-  .btn{
-    font-family:inherit;font-size:13px;font-weight:700;border-radius:999px;
-    padding:10px 20px;cursor:pointer;border:none;transition:transform .12s ease;
-  }
-  .btn:hover{transform:translateY(-1px)}
-  .btn:focus-visible{outline:2px solid #333;outline-offset:2px}
-  .btn.primary{background:#1c2b3a;color:#fff}
-  .btn.primary:disabled{opacity:.6;cursor:default;transform:none}
-  .btn.ghost{background:transparent;color:#6b6230;border:1.5px solid #c9b96a}
-  .privacy{font-size:10.5px;color:#8f854e;margin-top:9px;text-align:center}
-  #piiWarn{
-    display:none;margin-top:9px;font-size:12px;font-weight:500;color:#8a2f2f;
-    background:#ffe3e3;border:1px solid #e8a0a0;border-radius:8px;padding:9px 12px;
-  }
-  #piiWarn.show{display:block}
-
-  @keyframes foldAway{
-    0%{transform:scale(1) rotate(0deg)}
-    45%{transform:scale(.55,.75) rotate(-4deg)}
-    75%{transform:scale(.2,.28) rotate(-14deg) translateY(-40px);opacity:1}
-    100%{transform:scale(.04,.05) rotate(-30deg) translateY(-260px);opacity:0}
-  }
-  #composeCard.folding{animation:foldAway 1.1s cubic-bezier(.55,0,.3,1) forwards}
-
-  /* ---------- reader ---------- */
-  .readMeta{display:flex;justify-content:space-between;font-size:11px;color:#8f854e;margin:10px 0 2px;gap:8px;flex-wrap:wrap}
-  #readMood{font-size:18px;line-height:1}
-  #readText{
-    font-family:'Caveat',cursive;font-size:27px;line-height:31px;
-    max-height:38vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;
-    padding:5px 0 6px;
-  }
-  #readTranslated{
-    display:none;margin-top:8px;padding-top:8px;border-top:2px dashed #c9b96a;
-    font-family:'Caveat',cursive;font-size:24px;line-height:31px;color:#41527a;
-    max-height:26vh;overflow-y:auto;white-space:pre-wrap;
-  }
-  #readTranslated.show{display:block}
-  .readFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
-  .readFootLeft{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  #hugBtn{
-    font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
-    background:#fff0f0;color:#a34141;border:1.5px solid #e0a8a8;border-radius:999px;
-    padding:9px 16px;transition:transform .15s;
-  }
-  #hugBtn:hover{transform:scale(1.06)}
-  #hugBtn.hugged{background:#a34141;color:#fff;border-color:#a34141}
-  #reportBtn{
-    font-family:inherit;font-size:13px;cursor:pointer;
-    background:transparent;color:#8f854e;border:1.5px solid #d6c982;border-radius:999px;
-    padding:9px 12px;transition:all .15s;
-  }
-  #reportBtn:hover{background:#fff0f0;border-color:#e0a8a8;color:#a34141}
-  #reportBtn:disabled{opacity:.5;cursor:default}
-  select{
-    font-family:inherit;font-size:12px;font-weight:600;padding:9px 12px;border-radius:999px;
-    border:1.5px solid #c9b96a;background:#fffdf0;color:var(--pad-ink);cursor:pointer;
-    max-width:150px;
-  }
-  #translateStatus{font-size:11px;color:#8f854e;min-height:14px;margin-top:5px}
-
-  /* ---------- toast ---------- */
-  #toast{
-    position:fixed;top:calc(64px + var(--safe-t));left:50%;transform:translateX(-50%) translateY(-8px);
-    z-index:60;background:rgba(15,22,42,.94);border:1px solid rgba(255,209,102,.4);
-    color:var(--ink);font-size:12px;padding:10px 18px;border-radius:999px;
-    opacity:0;transition:.3s ease;pointer-events:none;backdrop-filter:blur(8px);
-    max-width:90vw;text-align:center;
-  }
-  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-  /* ---------- intro ---------- */
-  #intro{
-    position:fixed;inset:0;z-index:50;
-    background:radial-gradient(ellipse at 50% 130%, #101a3a 0%, var(--space) 55%);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
-    transition:opacity 1s ease;text-align:center;padding:20px;overflow:hidden;
-  }
-  #intro.hide{opacity:0;pointer-events:none}
-  #intro .plane{font-size:46px;animation:hover 2.4s ease-in-out infinite;filter:drop-shadow(0 8px 24px rgba(255,209,102,.3))}
-  @keyframes hover{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-12px) rotate(-2deg)}}
-  #intro h2{font-size:30px;letter-spacing:3px;text-transform:uppercase}
-  #intro h2 span{color:var(--accent)}
-  #introTag{
-    font-family:'Caveat',cursive;font-size:23px;color:#c9d2f0;min-height:34px;
-    transition:opacity .4s ease;
-  }
-  #intro p{font-size:12.5px;color:var(--dim);max-width:380px;line-height:21px}
-  #introStats{font-size:11px;color:#5b6488;letter-spacing:1px;text-transform:uppercase}
-  .iStar{position:absolute;background:#fff;border-radius:50%;opacity:.6;animation:twk 3s ease-in-out infinite}
-  @keyframes twk{0%,100%{opacity:.15}50%{opacity:.8}}
-
-  @media (prefers-reduced-motion: reduce){
-    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
-  }
-  @media (max-width:480px){
-    .brand h1{font-size:15px}
-    .brand p{font-size:10px}
-    #writeBtn{font-size:14px;padding:12px 24px}
-    #catchBtn{font-size:12px;padding:11px 15px}
-    .pad{padding-left:52px}
-    #readText{font-size:24px}
-    .chip{font-size:10px;padding:5px 10px}
-  }
-</style>
+<link rel="preload" href="assets/tex/day-2k.webp" as="image" type="image/webp" crossorigin="anonymous">
+<link rel="preload" href="assets/tex/lights-2k.webp" as="image" type="image/webp" crossorigin="anonymous">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
 </head>
 <body>
 
-<canvas id="scene"></canvas>
+<canvas id="scene" aria-label="A live 3D Earth with anonymous notes orbiting as paper planes"></canvas>
 <div id="vignette"></div>
+<div id="peek"></div>
 
 <div id="intro">
   <div class="plane">🛩️</div>
   <h2>Paper <span>Skies</span></h2>
-  <div id="introTag">say the thing you can't tell anyone</div>
-  <p>Write it down. It folds into a paper plane and flies around the world — anonymous, floating above everyone's heads for 7 days. Then it's gone forever.</p>
-  <div id="introStats">connecting to the sky…</div>
+  <div id="tag">say the thing you can't tell anyone</div>
+  <p>Write it down. It folds into a paper plane and circles the Earth for 7 days — anonymous, read by strangers everywhere. Then it's gone forever.</p>
+  <div class="bar"><i></i></div>
+  <div id="introStat">warming up the sky…</div>
 </div>
 
-<header>
+<div class="hud hud-top">
   <div class="brand">
     <h1>Paper <span>Skies</span></h1>
-    <p>get it off your chest</p>
+    <div class="live" id="live"><i></i><span>Earth, live right now</span></div>
   </div>
-  <div class="hud">
-    <div class="chip"><b id="countOrbit">0</b> in orbit · <b id="countAll">0</b> ever released</div>
-    <button id="mineChip">🛩️ your note · <b>❤️ <span id="mineHugs">0</span></b> · 👀 <span id="mineViews">0</span></button>
-    <div class="hudBtns">
-      <button class="hudBtn" id="installBtn" style="display:none">📲 install</button>
-      <button class="hudBtn" id="shareBtn" title="share">↗ share</button>
-      <button class="hudBtn" id="soundBtn" title="sound">🔇 sound</button>
+  <div class="right">
+    <div class="chip"><b id="cOrbit">0</b> in orbit · <b id="cAll">0</b> released</div>
+    <button id="mine" hidden></button>
+    <div class="icons">
+      <button class="ibtn" id="installBtn" hidden title="Install app" aria-label="Install app">📲</button>
+      <button class="ibtn" id="soundBtn" title="Sound" aria-label="Sound off">🔇</button>
+      <button class="ibtn" id="shareBtn" title="Share Paper Skies" aria-label="Share">↗</button>
+      <button class="ibtn" id="aboutBtn" title="About & house rules" aria-label="About">ⓘ</button>
     </div>
   </div>
-</header>
+</div>
 
-<footer>
-  <div class="hint">Drag to spin the globe · Tap any plane to read it</div>
+<div class="hud hud-bottom">
+  <div class="hint" id="hint">Drag to spin the world · tap a plane to read it</div>
   <div class="actions">
-    <button id="catchBtn">🎲 Catch a random one</button>
-    <button id="writeBtn">✍️ Write it down</button>
+    <button class="ghost-cta" id="catchBtn">🎲 Catch one</button>
+    <button class="cta" id="writeBtn">✍️ Write it down</button>
   </div>
-</footer>
+</div>
 
 <!-- compose -->
-<div class="overlay" id="composeOverlay">
+<div class="overlay" id="composeOv" role="dialog" aria-modal="true" aria-label="Write a note">
   <div class="pad" id="composeCard">
-    <div class="padTitle">Whatever's on your mind</div>
-    <div class="padSub">Any language. Nobody knows it's you. Just say it.</div>
-    <textarea id="msgInput" dir="auto" maxlength="500" placeholder="Type it out. The thing you can't tell anyone..."></textarea>
-    <div class="moods" id="moodRow">
-      <button class="mood sel" data-m="">💭 just a thought</button>
+    <div class="pad-title">Whatever's on your mind</div>
+    <div class="pad-sub">Any language. No names, no accounts — nobody knows it's you.</div>
+    <div class="rules" id="rules" hidden>
+      <b>Before your first plane — the house rules:</b>
+      <ul>
+        <li>Be honest, be kind. Real feelings only.</li>
+        <li>No names, numbers, emails, handles or links — ever.</li>
+        <li>No selling, promoting or looking to meet up.</li>
+        <li>Everyone can read it. It vanishes in 7 days.</li>
+      </ul>
+      <div class="btns" style="margin-top:8px"><button class="btn dark" id="rulesOk">Got it 🤝</button></div>
+    </div>
+    <textarea id="msg" dir="auto" maxlength="500" placeholder="Type it out. The thing you can't tell anyone…" aria-label="Your note"></textarea>
+    <div class="moods" id="moods">
+      <button class="mood sel" data-m="">💭 a thought</button>
       <button class="mood" data-m="😔">😔 heavy</button>
       <button class="mood" data-m="❤️">❤️ love</button>
       <button class="mood" data-m="😤">😤 fed up</button>
       <button class="mood" data-m="🎉">🎉 a win</button>
       <button class="mood" data-m="🤫">🤫 a secret</button>
     </div>
-    <div id="piiWarn"></div>
-    <div class="padFoot">
-      <span id="charCount">0 / 500</span>
+    <div class="warn" id="warn" hidden></div>
+    <div class="care" id="care" hidden>
+      <b>💛 That sounds really heavy.</b>
+      You don't have to carry it alone. Talking to someone right now can help — it's free and confidential, wherever you are.
+      <div class="btns"><a class="btn dark" href="https://findahelpline.com" target="_blank" rel="noopener">Find a helpline near me</a><button class="btn line" id="careSend">Send my note anyway</button></div>
+    </div>
+    <div class="pad-foot">
+      <span class="count" id="count">0 / 500</span>
       <div class="btns">
-        <button class="btn ghost" id="cancelBtn">Cancel</button>
-        <button class="btn primary" id="sendBtn">Fold it &amp; let it fly 🛩️</button>
+        <button class="btn line" id="cancelBtn">Cancel</button>
+        <button class="btn dark" id="sendBtn">Fold it &amp; let it fly 🛩️</button>
       </div>
     </div>
-    <div class="privacy">100% anonymous · visible to the whole world · self-destructs in 7 days · no contact info of any kind</div>
+    <div class="fine">Anonymous · visible to the whole world · gone in 7 days · no contact info of any kind</div>
   </div>
 </div>
 
 <!-- reader -->
-<div class="overlay" id="readOverlay">
+<div class="overlay" id="readOv" role="dialog" aria-modal="true" aria-label="A note from a stranger">
   <div class="pad" id="readCard">
-    <div class="readMeta">
-      <span><span id="readMood"></span> <span id="readWhen"></span> <span id="readViews"></span></span>
-      <span id="readGone"></span>
+    <div class="meta">
+      <span><span class="mood-e" id="rMood"></span> <span id="rWhen"></span><span id="rViews"></span><span id="rStarter"></span></span>
+      <span id="rGone"></span>
     </div>
-    <div id="readText"></div>
-    <div id="readTranslated"></div>
-    <div id="translateStatus"></div>
-    <div class="readFoot">
-      <div class="readFootLeft">
-        <button id="hugBtn">🤍 <span id="hugCount">0</span></button>
-        <button id="reportBtn" title="Report this note">🚩</button>
-        <select id="langSelect" aria-label="Translate to">
-          <option value="">🌐 Translate…</option>
-          <option value="English">English</option>
-          <option value="Spanish">Español</option>
-          <option value="Arabic">العربية</option>
-          <option value="French">Français</option>
-          <option value="German">Deutsch</option>
-          <option value="Portuguese">Português</option>
-          <option value="Turkish">Türkçe</option>
-          <option value="Hindi">हिन्दी</option>
-          <option value="Indonesian">Bahasa</option>
-          <option value="Chinese">中文</option>
-          <option value="Japanese">日本語</option>
-          <option value="Korean">한국어</option>
-          <option value="Russian">Русский</option>
+    <div id="text" dir="auto"></div>
+    <div id="trans" dir="auto" hidden></div>
+    <div class="tstatus" id="tStatus"></div>
+    <div class="care-line" id="careLine" hidden>If this feels like you too, you're not alone → <a href="https://findahelpline.com" target="_blank" rel="noopener">find someone to talk to</a></div>
+    <div class="reacts" id="reacts">
+      <button class="react" data-k="hug">🤍 hug<span></span></button>
+      <button class="react" data-k="metoo">🫂 me too<span></span></button>
+      <button class="react" data-k="alone">🌙 not alone<span></span></button>
+      <button class="react" data-k="proud">✨ proud of you<span></span></button>
+    </div>
+    <div class="tools">
+      <div class="l">
+        <button class="tbtn" id="tQuick">🌐 Translate</button>
+        <select class="tbtn" id="tLang" aria-label="Translate to another language">
+          <option value="">more…</option>
+          <option value="English">English</option><option value="Spanish">Español</option><option value="Arabic">العربية</option>
+          <option value="French">Français</option><option value="German">Deutsch</option><option value="Portuguese">Português</option>
+          <option value="Turkish">Türkçe</option><option value="Hindi">हिन्दी</option><option value="Indonesian">Bahasa</option>
+          <option value="Chinese">中文</option><option value="Japanese">日本語</option><option value="Korean">한국어</option><option value="Russian">Русский</option>
         </select>
+        <button class="tbtn" id="shareNote" title="Share as image" aria-label="Share as image">↗</button>
+        <button class="tbtn" id="reportBtn" title="Report" aria-label="Report this note">🚩</button>
       </div>
-      <button class="btn ghost" id="closeReadBtn">Close ✕</button>
+      <div class="r">
+        <button class="tbtn" id="closeRead" aria-label="Close">✕</button>
+        <button class="tbtn next" id="nextBtn">Next note →</button>
+      </div>
     </div>
   </div>
 </div>
 
-<div id="toast"></div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-/* ============================================================
-   PAPER SKIES v3 — photoreal Earth · global content guard · hooks
-   ============================================================ */
-
-const API_URL = 'https://script.google.com/macros/s/AKfycbxpDFxetsktcNyA0M1FvyF1X5hZ99zjoOvIpS6ccwdCBlqjHH26BGBxBGBzk6q8bSA/exec';
-
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const WEEK = 7 * 24 * 60 * 60 * 1000;
-const DEMO = !API_URL;
-const TEX_BASE = 'https://unpkg.com/three-globe@2.31.0/example/img/';
-
-const store = {
-  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
-  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
-};
-
-/* ============================================================
-   API
-   ============================================================ */
-async function api(body){
-  const res = await fetch(API_URL, {
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body: JSON.stringify(body)
-  });
-  return res.json();
-}
-async function apiList(){
-  if(DEMO){
-    let local=[]; try{ local=JSON.parse(store.get('ps_demo')||'[]'); }catch(e){}
-    local = local.filter(m => Date.now()-m.ts <= WEEK);
-    return {ok:true, total: 12000+local.length, messages: local};
-  }
-  try{ return await api({action:'list'}); }
-  catch(e){ return {ok:false, total:0, messages:[]}; }
-}
-async function apiAdd(msg){
-  if(DEMO){
-    let local=[]; try{ local=JSON.parse(store.get('ps_demo')||'[]'); }catch(e){}
-    msg.id='local-'+Date.now(); local.push(msg);
-    store.set('ps_demo', JSON.stringify(local.slice(-100)));
-    return {ok:true, id:msg.id};
-  }
-  try{ return await api({action:'add', text:msg.t, lang:msg.l, mood:msg.m||''}); }
-  catch(e){ return {error:e?.message||'network'}; }
-}
-function isLocalId(id){ return DEMO || String(id).startsWith('local-') || String(id).startsWith('seed-'); }
-async function apiHug(id){ if(isLocalId(id)) return; try{ await api({action:'hug', id}); }catch(e){} }
-async function apiView(id){ if(isLocalId(id)) return; try{ await api({action:'view', id}); }catch(e){} }
-async function apiReport(id){ if(isLocalId(id)) return; try{ await api({action:'report', id}); }catch(e){} }
-async function apiTranslate(text, lang){
-  if(DEMO) throw new Error('demo');
-  const r = await api({action:'translate', text, lang});
-  if(r?.translation) return r.translation;
-  throw new Error(r?.error || 'no translation');
-}
-
-/* ============================================================
-   THREE SCENE
-   ============================================================ */
-const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, .1, 500);
-
-let camRadius = 3.2, targetRadius = 8.4;
-let camTheta = .6, camPhi = 1.2;
-let targetTheta = camTheta, targetPhi = camPhi;
-let autoSpin = true;
-
-function resize(){
-  renderer.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-}
-addEventListener('resize', resize); resize();
-
-scene.add(new THREE.AmbientLight(0x223355, .35));
-const SUN_DIR = new THREE.Vector3(8, 2.5, 6).normalize();
-const sun = new THREE.DirectionalLight(0xfff2dd, 1.6);
-sun.position.copy(SUN_DIR).multiplyScalar(10);
-scene.add(sun);
-
-/* sun glow sprite far away */
-(function sunSprite(){
-  const c = document.createElement('canvas'); c.width=c.height=256;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(128,128,0,128,128,128);
-  g.addColorStop(0,'rgba(255,244,214,1)');
-  g.addColorStop(.18,'rgba(255,236,180,.85)');
-  g.addColorStop(.45,'rgba(255,205,110,.25)');
-  g.addColorStop(1,'rgba(255,205,110,0)');
-  x.fillStyle=g; x.fillRect(0,0,256,256);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-    map:new THREE.CanvasTexture(c), blending:THREE.AdditiveBlending, depthWrite:false, transparent:true
-  }));
-  sp.position.copy(SUN_DIR).multiplyScalar(160);
-  sp.scale.setScalar(46);
-  scene.add(sp);
-})();
-
-/* ---------- twinkling stars (2 layers) + milky way ---------- */
-function starLayer(n, sizeMin, sizeMax, spread){
-  const g = new THREE.BufferGeometry();
-  const pos = new Float32Array(n*3), col = new Float32Array(n*3);
-  for(let i=0;i<n;i++){
-    const r = 80 + Math.random()*spread;
-    const t = Math.random()*Math.PI*2, p = Math.acos(2*Math.random()-1);
-    pos[i*3]=r*Math.sin(p)*Math.cos(t); pos[i*3+1]=r*Math.cos(p); pos[i*3+2]=r*Math.sin(p)*Math.sin(t);
-    const w=.7+Math.random()*.3, tint=Math.random();
-    col[i*3]=w; col[i*3+1]=w*(tint<.15?.85:1); col[i*3+2]=w*(tint<.15?.7:1);
-  }
-  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
-  g.setAttribute('color', new THREE.BufferAttribute(col,3));
-  const m = new THREE.PointsMaterial({vertexColors:true, size:sizeMin+(sizeMax-sizeMin)*Math.random(), sizeAttenuation:true, transparent:true, opacity:.9});
-  const pts = new THREE.Points(g, m);
-  scene.add(pts);
-  return m;
-}
-const starA = starLayer(1400, .35, .45, 140);
-const starB = starLayer(900,  .5,  .6, 160);
-(function milkyWay(){
-  const g = new THREE.BufferGeometry();
-  const n=2600, pos=new Float32Array(n*3), col=new Float32Array(n*3);
-  const tilt = new THREE.Euler(.5,.3,.6);
-  for(let i=0;i<n;i++){
-    const a=Math.random()*Math.PI*2, r=90+Math.random()*120;
-    const spread=(Math.random()+Math.random()+Math.random()-1.5)*26;
-    const v=new THREE.Vector3(Math.cos(a)*r,spread,Math.sin(a)*r).applyEuler(tilt);
-    pos[i*3]=v.x; pos[i*3+1]=v.y; pos[i*3+2]=v.z;
-    const warm=Math.random()<.3, b=.35+Math.random()*.45;
-    col[i*3]=b*(warm?1:.85); col[i*3+1]=b*.85; col[i*3+2]=b*(warm?.75:1);
-  }
-  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
-  g.setAttribute('color', new THREE.BufferAttribute(col,3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({vertexColors:true,size:.55,sizeAttenuation:true,transparent:true,opacity:.5,depthWrite:false})));
-})();
-
-/* ---------- shooting stars ---------- */
-const shooters = [];
-function spawnShooter(){
-  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(-3.5,0,0)]);
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:.9}));
-  const start = new THREE.Vector3((Math.random()-.5)*60, 18+Math.random()*22, -40-Math.random()*30);
-  line.position.copy(start);
-  const dir = new THREE.Vector3(-.8-Math.random()*.6, -.35-Math.random()*.3, .2).normalize();
-  line.lookAt(start.clone().add(dir)); line.rotateY(Math.PI/2);
-  scene.add(line);
-  shooters.push({line, dir, speed:26+Math.random()*18, life:0});
-}
-setInterval(()=>{ if(!REDUCED && Math.random()<.75 && shooters.length<3) spawnShooter(); }, 5200);
-
-/* ============================================================
-   EARTH — instant procedural, upgrades to NASA Blue Marble +
-   night city lights + ocean sun-glint the moment textures load
-   ============================================================ */
-const EARTH_R = 2;
-const earthGroup = new THREE.Group();
-earthGroup.rotation.z = -23.4 * Math.PI/180;
-scene.add(earthGroup);
-
-/* --- quick procedural placeholder (paints in <100ms) --- */
-function placeholderMap(){
-  const c=document.createElement('canvas'); c.width=512; c.height=256;
-  const x=c.getContext('2d');
-  const oc=x.createLinearGradient(0,0,0,256);
-  oc.addColorStop(0,'#0e2f57'); oc.addColorStop(.5,'#11497f'); oc.addColorStop(1,'#0e2f57');
-  x.fillStyle=oc; x.fillRect(0,0,512,256);
-  x.fillStyle='#3f7a3f';
-  [[120,90,55],[150,150,40],[280,95,45],[295,150,40],[380,100,55],[425,185,28],[70,60,20]].forEach(([cx,cy,r])=>{
-    x.beginPath(); x.ellipse(cx,cy,r,r*.62,0,0,7); x.fill();
-  });
-  x.fillStyle='rgba(240,248,255,.9)'; x.fillRect(0,0,512,12); x.fillRect(0,244,512,12);
-  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t;
-}
-const earth = new THREE.Mesh(
-  new THREE.SphereGeometry(EARTH_R, 96, 96),
-  new THREE.MeshPhongMaterial({map: placeholderMap(), specular:new THREE.Color(0x334455), shininess:12})
-);
-earthGroup.add(earth);
-
-/* --- real Earth shader: day/night blend + city lights + specular ocean --- */
-function buildEarthShader(dayT, nightT, waterT){
-  return new THREE.ShaderMaterial({
-    uniforms:{
-      dayMap:{value:dayT}, nightMap:{value:nightT}, waterMap:{value:waterT},
-      sunDir:{value:SUN_DIR.clone()},
-    },
-    vertexShader:`
-      varying vec2 vUv; varying vec3 vN; varying vec3 vWp;
-      void main(){
-        vUv = uv;
-        vN = normalize(mat3(modelMatrix) * normal);
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWp = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }`,
-    fragmentShader:`
-      uniform sampler2D dayMap; uniform sampler2D nightMap; uniform sampler2D waterMap;
-      uniform vec3 sunDir;
-      varying vec2 vUv; varying vec3 vN; varying vec3 vWp;
-      void main(){
-        vec3 n = normalize(vN);
-        vec3 s = normalize(sunDir);
-        float d = dot(n, s);
-        vec3 day = texture2D(dayMap, vUv).rgb;
-        vec3 night = texture2D(nightMap, vUv).rgb;
-        float water = texture2D(waterMap, vUv).r;
-        float dayAmt = clamp(d * 1.15 + 0.12, 0.0, 1.0);
-        vec3 col = day * (0.06 + 1.05 * dayAmt);
-        // city lights fade in across the terminator
-        float nightAmt = smoothstep(0.08, -0.22, d);
-        col += night * night * vec3(1.0, 0.88, 0.62) * nightAmt * 1.6;
-        // sun glint on oceans
-        vec3 viewDir = normalize(cameraPosition - vWp);
-        vec3 h = normalize(s + viewDir);
-        float spec = pow(max(dot(n, h), 0.0), 48.0) * water * dayAmt;
-        col += vec3(1.0, 0.95, 0.8) * spec * 0.55;
-        // thin blue limb inside the disc
-        float fres = pow(1.0 - max(dot(n, viewDir), 0.0), 3.2);
-        col += vec3(0.22, 0.42, 0.85) * fres * 0.4;
-        gl_FragColor = vec4(col, 1.0);
-      }`,
-  });
-}
-
-(function loadRealEarth(){
-  const loader = new THREE.TextureLoader();
-  loader.setCrossOrigin('anonymous');
-  let day=null, night=null, water=null, failed=false;
-  function done(){
-    if(failed || !day || !night || !water) return;
-    day.encoding = THREE.sRGBEncoding;
-    night.encoding = THREE.sRGBEncoding;
-    day.anisotropy = night.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const old = earth.material;
-    earth.material = buildEarthShader(day, night, water);
-    old.dispose();
-  }
-  loader.load(TEX_BASE+'earth-blue-marble.jpg', t=>{day=t;done();}, undefined, ()=>{failed=true;});
-  loader.load(TEX_BASE+'earth-night.jpg',       t=>{night=t;done();}, undefined, ()=>{failed=true;});
-  loader.load(TEX_BASE+'earth-water.png',       t=>{water=t;done();}, undefined, ()=>{failed=true;});
-})();
-
-/* clouds (procedural, always) */
-function cloudTexture(){
-  const c=document.createElement('canvas'); c.width=1024; c.height=512;
-  const x=c.getContext('2d'); x.clearRect(0,0,1024,512);
-  for(let i=0;i<150;i++){
-    const cy=40+Math.random()*432, scale=.5+Math.random()*2.2;
-    const g=x.createRadialGradient(0,0,0,0,0,26);
-    g.addColorStop(0,`rgba(255,255,255,${.32+Math.random()*.28})`);
-    g.addColorStop(.6,'rgba(255,255,255,.12)');
-    g.addColorStop(1,'rgba(255,255,255,0)');
-    x.save(); x.translate(Math.random()*1024,cy);
-    x.rotate((Math.random()-.5)*.7);
-    x.scale(scale*(1.6+Math.random()), scale*.5);
-    x.fillStyle=g; x.beginPath(); x.arc(0,0,26,0,7); x.fill(); x.restore();
-  }
-  return new THREE.CanvasTexture(c);
-}
-const clouds = new THREE.Mesh(
-  new THREE.SphereGeometry(EARTH_R*1.013, 96, 96),
-  new THREE.MeshLambertMaterial({map:cloudTexture(), transparent:true, opacity:.75, depthWrite:false})
-);
-earthGroup.add(clouds);
-
-/* atmosphere */
-function fresnelMat(color, power, strength, side){
-  return new THREE.ShaderMaterial({
-    vertexShader:`varying vec3 vN; varying vec3 vP;
-      void main(){ vN=normalize(normalMatrix*normal);
-        vec4 mv=modelViewMatrix*vec4(position,1.0); vP=mv.xyz;
-        gl_Position=projectionMatrix*mv; }`,
-    fragmentShader:`varying vec3 vN; varying vec3 vP;
-      void main(){ float f=pow(1.0-abs(dot(normalize(vN),normalize(-vP))),${power.toFixed(1)});
-        gl_FragColor=vec4(${color})*f*${strength.toFixed(2)}; }`,
-    blending:THREE.AdditiveBlending, side, transparent:true, depthWrite:false,
-  });
-}
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(EARTH_R*1.14,64,64), fresnelMat('0.32,0.58,1.0,1.0',2.4,1.35,THREE.BackSide)));
-
-/* moon */
-function moonTexture(){
-  const c=document.createElement('canvas'); c.width=256; c.height=128;
-  const x=c.getContext('2d');
-  x.fillStyle='#b9b6ae'; x.fillRect(0,0,256,128);
-  for(let i=0;i<160;i++){
-    const g=x.createRadialGradient(0,0,0,0,0,3+Math.random()*9);
-    g.addColorStop(0,'rgba(90,88,82,.5)'); g.addColorStop(1,'rgba(90,88,82,0)');
-    x.save(); x.translate(Math.random()*256,Math.random()*128);
-    x.fillStyle=g; x.beginPath(); x.arc(0,0,12,0,7); x.fill(); x.restore();
-  }
-  return new THREE.CanvasTexture(c);
-}
-const moon = new THREE.Mesh(new THREE.SphereGeometry(.45,32,32),
-  new THREE.MeshPhongMaterial({map:moonTexture(), shininess:2}));
-scene.add(moon);
-let moonAngle = Math.random()*Math.PI*2;
-
-/* ============================================================
-   PAPER PLANES
-   ============================================================ */
-function planeGeometry(){
-  const g = new THREE.BufferGeometry();
-  const v = new Float32Array([
-     0,0,.9, -.6,.03,-.65, 0,0,-.5,
-     0,0,.9,  0,0,-.5,     .6,.03,-.65,
-     0,0,.9,  0,-.22,-.45, 0,0,-.5
-  ]);
-  g.setAttribute('position', new THREE.BufferAttribute(v,3));
-  g.computeVertexNormals();
-  return g;
-}
-const planeGeo = planeGeometry();
-const MOOD_TINT = {'':0xffffff,'😔':0xcfd8ea,'❤️':0xffd6dc,'😤':0xffd9c2,'🎉':0xfff3b8,'🤫':0xe2d6f5};
-function planeMaterial(mood, hi){
-  if(hi) return new THREE.MeshStandardMaterial({color:0xffe08a, side:THREE.DoubleSide, roughness:.4, emissive:0x5a4310});
-  return new THREE.MeshStandardMaterial({color:MOOD_TINT[mood]||0xffffff, side:THREE.DoubleSide, roughness:.55, emissive:0x3a3a3a});
-}
-
-const planes = [];
-const planesGroup = new THREE.Group();
-scene.add(planesGroup);
-
-function orbitBasis(){
-  const inc = (Math.random()*70-35)*Math.PI/180;
-  const node = Math.random()*Math.PI*2;
-  const u = new THREE.Vector3(Math.cos(node),0,Math.sin(node));
-  const v = new THREE.Vector3(-Math.sin(node)*Math.cos(inc),Math.sin(inc),Math.cos(node)*Math.cos(inc));
-  return {u,v};
-}
-function addPlane(msg, opts={}){
-  if(msg.ts && Date.now()-msg.ts > WEEK) return null;
-  const {u,v} = orbitBasis();
-  const R = EARTH_R + 1.15 + Math.random()*2.1;
-  const mesh = new THREE.Mesh(planeGeo, planeMaterial(msg.m||''));
-  mesh.scale.setScalar(.22+Math.random()*.08);
-  mesh.userData.msg = msg;
-  planesGroup.add(mesh);
-  const p = {mesh, msg, R, u, v,
-             speed:(.12+Math.random()*.12)*(Math.random()<.5?1:-1),
-             phase:opts.phase ?? Math.random()*Math.PI*2,
-             wob:Math.random()*10};
-  planes.push(p);
-  updateCount();
-  return p;
-}
-function planePos(p,t){
-  const a = p.phase + t*p.speed;
-  return new THREE.Vector3()
-    .addScaledVector(p.u, Math.cos(a)*p.R)
-    .addScaledVector(p.v, Math.sin(a)*p.R);
-}
-
-let allTime = 0;
-function updateCount(){
-  document.getElementById('countOrbit').textContent = planes.length;
-  document.getElementById('countAll').textContent = (allTime>planes.length?allTime:planes.length).toLocaleString();
-}
-
-const seeds = [
-  {t:"I've been saying \"I'm fine\" at work for six months. I am not fine.", l:'en', m:'😔'},
-  {t:"Moved to Denver for a fresh start. Eight months in, still zero real friends.", l:'en', m:'😔'},
-  {t:"I miss my dad every single day. I'm terrified I'll forget what his voice sounded like.", l:'en', m:'😔'},
-  {t:"Finally told my parents I dropped out. They hugged me. I cried in the driveway for an hour.", l:'en', m:'🎉'},
-  {t:"Still in love with my college ex. It's been five years. Nobody knows.", l:'en', m:'❤️'},
-  {t:"I make good money and I've never felt emptier in my life.", l:'en', m:'😔'},
-  {t:"Paid off my last student loan today. Screamed alone in my car. Best scream ever.", l:'en', m:'🎉'},
-  {t:"I forgave my brother today. Not for him — for me.", l:'en', m:''},
-  {t:"Estoy orgulloso de mí: hoy pedí ayuda por primera vez.", l:'es', m:'🎉'},
-  {t:"أشتاق لصديقي القديم، وأتمنى لو أعرف كيف أعتذر له.", l:'ar', m:'😔'},
-  {t:"今日、勇気を出して好きな人に気持ちを伝えました。", l:'ja', m:'❤️'},
-  {t:"J'ai peur de décevoir mes parents avec mes choix.", l:'fr', m:'🤫'},
-];
-
-let lastVisitNew = 0;
-async function loadMessages(){
-  const lastVisit = Number(store.get('ps_visit')||0);
-  const data = await apiList();
-  const msgs = (data?.messages||[]).map(m=>({id:m.id,t:m.t,l:m.l,m:m.m||'',ts:Number(m.ts),h:Number(m.h)||0,v:Number(m.v)||0}));
-  allTime = Number(data?.total)||0;
-  if(msgs.length < 8){
-    seeds.forEach((s,i)=>addPlane({id:'seed-'+i,t:s.t,l:s.l,m:s.m,ts:Date.now()-Math.random()*5.5*24*3600*1000,h:Math.floor(Math.random()*40),v:Math.floor(Math.random()*200),seed:true}));
-  }
-  msgs.forEach(m=>addPlane(m));
-  if(lastVisit) lastVisitNew = msgs.filter(m=>m.ts>lastVisit).length;
-  store.set('ps_visit', String(Date.now()));
-  document.getElementById('introStats').textContent = `${planes.length} notes in the sky right now`;
-  refreshMine(msgs);
-}
-
-/* ---------- "your note" hook ---------- */
-function myIds(){
-  try{ return JSON.parse(store.get('ps_mine')||'[]'); }catch(e){ return []; }
-}
-function rememberMine(id){
-  const ids = myIds(); ids.push(id);
-  store.set('ps_mine', JSON.stringify(ids.slice(-10)));
-}
-let mineMsg = null;
-function refreshMine(msgs){
-  const ids = myIds(); if(!ids.length) return;
-  for(let i=ids.length-1;i>=0;i--){
-    const m = msgs.find(x=>x.id===ids[i]);
-    if(m){
-      mineMsg = m;
-      document.getElementById('mineHugs').textContent = m.h||0;
-      document.getElementById('mineViews').textContent = m.v||0;
-      document.getElementById('mineChip').style.display = 'inline-block';
-      return;
-    }
-  }
-}
-document.getElementById('mineChip').onclick = ()=>{
-  if(!mineMsg) return;
-  const p = planes.find(x=>x.msg.id===mineMsg.id);
-  if(p) openMessage(p.msg, p.mesh);
-};
-
-/* ============================================================
-   GLOBAL CONTENT GUARD — every numeral system + 15 languages
-   ============================================================ */
-const DIGIT_WORDS = new Set(('zero one two three four five six seven eight nine oh '+
-  'cero uno dos tres cuatro cinco seis siete ocho nueve '+
-  'zéro un deux trois quatre cinq six sept huit neuf '+
-  'null eins zwei drei vier fünf funf sechs sieben acht neun '+
-  'um dois três tres oito nove '+
-  'due cinque sette otto '+
-  'sıfır sifir bir iki üç uc dört dort beş bes altı alti yedi sekiz dokuz '+
-  'ноль нуль один два три четыре пять шесть семь восемь девять '+
-  'nol satu dua tiga empat lima enam tujuh delapan sembilan '+
-  'صفر واحد اثنين اثنان ثنين ثلاثه ثلاثة اربعه اربعة أربعه أربعة خمسه خمسة سته ستة سبعه سبعة ثمانيه ثمانية تسعه تسعة '+
-  'یک سه چهار پنج شش هفت هشت نه '+
-  'ایک تین چار پانچ چھ سات آٹھ نو '+
-  'शून्य एक दो तीन चार पांच पाँच छह सात आठ नौ '+
-  '공 영 일 이 삼 사 오 육 칠 팔 구').split(/\s+/));
-
-const CONTACT_APPS = /(whats\s*app|واتس\s*اب|واتساب|واتس|وتساب|telegram|تلي?جرام|تلقرام|تليقرام|ватсап|вотсап|вацап|телеграм|snap\s*chat|سناب|снап|snap|insta(gram)?|انستا|انستقرام|انسقرام|инста(грам)?|tik\s*tok|تيك\s*توك|тикток|kik\b|signal|سيجنال|discord|ديسكورد|дискорд|imo\b|ايمو|viber|فايبر|вайбер|wechat|weixin|微信|위챗|line\b|ライン|라인|kakao|카카오|카톡|face\s*book|فيس\s*بوك|фейсбук|messenger|ماسنجر|мессенджер|qq\b)/i;
-
-const CONTACT_INTENT = /(add\s*me|follow\s*me|dm\s*me|dm\b|inbox|message\s*me|msg\s*me|text\s*me|call\s*me|contact\s*me|hmu\b|agrega|agr[ée]game|a[ñn][áa]deme|escr[íi]beme|ll[áa]mame|ajoute|[ée]cris\s*moi|appelle\s*moi|adiciona|me\s*chama|manda\s*(msg|mensagem)|ekle\b|bana\s*yaz|beni\s*ara|добавь|напиши\s*мне|пиши\s*мне|звони|加我|私聊|联系我|連絡して|追加して|추가해|연락해|رقمي|رقمى|ضيفو?ني|أضيفو?ني|اضيفو?ني|تواصل\s*معي|كلمو?ني|راسلو?ني|تابعو?ني|عندي\s*(واتس|سناب|انستا))/i;
-
-const MY_NUMBER = /(my\s*(number|phone|cell|digits)|num[ée]ro|n[úu]mero|numara|nomor|телефон|номер|мой\s*номер|电话|手机号|微信号|電話番号|번호|رقمي|رقم\s*(جوالي|هاتفي|تلفوني|الواتس))/i;
-
-const SOLICIT = /(للبيع|متوفر\s*(توصيل|طلب|كمية)|توصيل\s*لجميع|اسعار\s*خاصه|سعر\s*خاص|بضاعه|بضاعة\s*(اصليه|أصلية|متوفره)|dm\s*to\s*(buy|order)|for\s*sale|selling\s|se\s*vende|vendo\b|à\s*vendre|satılık|продаю|出售|hit\s*me\s*up\s*(for|to)|تعارف|ابغى\s*(بنت|شب|ولد)|ابي\s*(بنت|شب|ولد)|ودي\s*اتعرف|بنات\s*(واتس|سناب|انستا)|شباب\s*(واتس|سناب)|hook\s*up|sugar\s*(daddy|baby)|onlyfans|اونلي\s*فانز|busco\s*(chica|novia|novio)|cherche\s*(fille|femme|meuf)|познакомлюсь|出会い)/i;
-
-const CJK_NUM_RUN = /[〇零一二三四五六七八九壱弐参]{6,}/;
-
-function guardCheck(text){
-  // 1) every Unicode numeral system counts as a digit
-  let digits = 0;
-  try{ digits = (text.match(/\p{Nd}/gu)||[]).length; }
-  catch(e){ digits = (text.match(/[0-9\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF\u0E50-\u0E59\uFF10-\uFF19]/g)||[]).length; }
-  if(digits >= 7)
-    return "Too many digits — that could be a phone number, however it's written. Take the numbers out.";
-  // 2) spelled-out numbers: 5+ digit-words in a row, any language
-  const tokens = text.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
-  let run = 0;
-  for(const tk of tokens){
-    run = DIGIT_WORDS.has(tk) ? run+1 : 0;
-    if(run >= 5)
-      return "Spelling out a number doesn't work either 😉 This is a place to vent — not to connect.";
-  }
-  // 3) CJK numerals in a run
-  if(CJK_NUM_RUN.test(text))
-    return "That looks like a number. Keep it anonymous.";
-  // 4) email / links / handles
-  if(/[\w.+-]+\s*(@|＠|\(at\)|\[at\])\s*[\w-]+\s*(\.|\(dot\)|\[dot\])\s*\w+/i.test(text))
-    return 'That looks like an email address. This is a place to vent — not to connect.';
-  if(/(https?:\/\/|www\.|\.com\b|\.net\b|\.io\b|\.me\b)/i.test(text))
-    return 'No links allowed. Just your words.';
-  if(/(^|\s)@[a-z0-9_.]{3,}/i.test(text))
-    return 'No usernames or handles. Keep it anonymous.';
-  // 5) messenger apps + intent (or any digits at all)
-  if(CONTACT_APPS.test(text) && (CONTACT_INTENT.test(text) || digits >= 3))
-    return 'No exchanging contacts here. This is a place to let go — not to link up.';
-  if(MY_NUMBER.test(text))
-    return 'No phone numbers. Keep it anonymous.';
-  // 6) selling / promo / meetup solicitation
-  if(SOLICIT.test(text))
-    return 'This sky is for feelings only — no selling, no promoting, no meetups.';
-  return null;
-}
-
-/* ============================================================
-   SOUND
-   ============================================================ */
-let audioCtx=null, soundOn=false;
-const soundBtn = document.getElementById('soundBtn');
-soundBtn.onclick = ()=>{
-  soundOn = !soundOn;
-  soundBtn.textContent = soundOn?'🔊 sound':'🔇 sound';
-  soundBtn.classList.toggle('on', soundOn);
-  if(soundOn && !audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-  if(soundOn) whoosh(.4);
-};
-function whoosh(vol=1){
-  if(!soundOn||!audioCtx) return;
-  const t=audioCtx.currentTime;
-  const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*1.2,audioCtx.sampleRate);
-  const d=buf.getChannelData(0);
-  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
-  const src=audioCtx.createBufferSource(); src.buffer=buf;
-  const f=audioCtx.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.2;
-  f.frequency.setValueAtTime(300,t); f.frequency.exponentialRampToValueAtTime(2400,t+.9);
-  const g=audioCtx.createGain();
-  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.5*vol,t+.15);
-  g.gain.exponentialRampToValueAtTime(.001,t+1.1);
-  src.connect(f).connect(g).connect(audioCtx.destination); src.start(t);
-}
-function chime(){
-  if(!soundOn||!audioCtx) return;
-  const t=audioCtx.currentTime;
-  [523.25,659.25,783.99].forEach((fr,i)=>{
-    const o=audioCtx.createOscillator(); o.type='sine'; o.frequency.value=fr;
-    const g=audioCtx.createGain();
-    g.gain.setValueAtTime(0,t+i*.06); g.gain.linearRampToValueAtTime(.09,t+i*.06+.02);
-    g.gain.exponentialRampToValueAtTime(.001,t+i*.06+.9);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(t+i*.06); o.stop(t+i*.06+1);
-  });
-}
-
-/* ============================================================
-   PWA: installable app on iPhone & Android
-   ============================================================ */
-if('serviceWorker' in navigator){
-  addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
-const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-const installBtn = document.getElementById('installBtn');
-let deferredInstall = null;
-
-addEventListener('beforeinstallprompt', e=>{     // Android / Chrome
-  e.preventDefault();
-  deferredInstall = e;
-  if(!isStandalone) installBtn.style.display = 'inline-block';
-});
-installBtn.onclick = async ()=>{
-  if(deferredInstall){
-    deferredInstall.prompt();
-    const {outcome} = await deferredInstall.userChoice;
-    if(outcome === 'accepted'){ installBtn.style.display='none'; toast('Installed 🛩️ find Paper Skies on your home screen.'); }
-    deferredInstall = null;
-  }else if(isIOS){
-    toast('On iPhone: tap Share ⬆️ then "Add to Home Screen" 🛩️');
-  }
-};
-// iPhone: Safari has no install prompt — show the button + a one-time hint
-if(isIOS && !isStandalone){
-  installBtn.style.display = 'inline-block';
-  if(!store.get('ps_ioshint')){
-    store.set('ps_ioshint','1');
-    setTimeout(()=>toast('📲 Make it an app: tap Share ⬆️ then "Add to Home Screen"'), 12000);
-  }
-}
-
-/* share */
-document.getElementById('shareBtn').onclick = async ()=>{
-  const data = {title:'Paper Skies 🛩️', text:"Say the thing you can't tell anyone. It flies around the world for 7 days, then it's gone.", url: location.href};
-  if(navigator.share){ try{ await navigator.share(data); }catch(e){} }
-  else{
-    try{ await navigator.clipboard.writeText(location.href); toast('Link copied 🔗 send someone the sky.'); }
-    catch(e){ toast(location.href); }
-  }
-};
-
-/* ============================================================
-   CAMERA CONTROLS
-   ============================================================ */
-let dragging=false, moved=0, lastX=0, lastY=0, pinchDist=0;
-canvas.addEventListener('pointerdown', e=>{
-  dragging=true; moved=0; lastX=e.clientX; lastY=e.clientY;
-  autoSpin=false;
-  canvas.classList.add('grabbing'); canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove', e=>{
-  if(!dragging) return;
-  const dx=e.clientX-lastX, dy=e.clientY-lastY;
-  moved += Math.abs(dx)+Math.abs(dy);
-  targetTheta -= dx*.005;
-  targetPhi = Math.min(2.6, Math.max(.5, targetPhi - dy*.004));
-  lastX=e.clientX; lastY=e.clientY;
-});
-canvas.addEventListener('pointerup', e=>{
-  dragging=false; canvas.classList.remove('grabbing');
-  if(moved<8) pick(e.clientX, e.clientY);
-  setTimeout(()=>{ if(!dragging) autoSpin=true; }, 6000);
-});
-canvas.addEventListener('wheel', e=>{
-  targetRadius = Math.min(24, Math.max(3.2, targetRadius + e.deltaY*.005));
-},{passive:true});
-canvas.addEventListener('touchmove', e=>{
-  if(e.touches.length===2){
-    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
-    if(pinchDist) targetRadius=Math.min(24,Math.max(3.2,targetRadius+(pinchDist-d)*.02));
-    pinchDist=d;
-  }
-},{passive:true});
-canvas.addEventListener('touchend', ()=>pinchDist=0);
-
-const raycaster = new THREE.Raycaster();
-function pick(cx,cy){
-  const m=new THREE.Vector2((cx/innerWidth)*2-1, -(cy/innerHeight)*2+1);
-  raycaster.setFromCamera(m,camera);
-  const hits=raycaster.intersectObjects(planesGroup.children,false);
-  if(hits.length) openMessage(hits[0].object.userData.msg, hits[0].object);
-}
-
-/* ============================================================
-   COMPOSE
-   ============================================================ */
-const composeOverlay=document.getElementById('composeOverlay');
-const composeCard=document.getElementById('composeCard');
-const msgInput=document.getElementById('msgInput');
-const charCount=document.getElementById('charCount');
-const piiWarn=document.getElementById('piiWarn');
-const sendBtn=document.getElementById('sendBtn');
-let mood='';
-
-document.getElementById('moodRow').addEventListener('click', e=>{
-  const b=e.target.closest('.mood'); if(!b) return;
-  document.querySelectorAll('.mood').forEach(x=>x.classList.remove('sel'));
-  b.classList.add('sel'); mood=b.dataset.m;
-});
-
-document.getElementById('writeBtn').onclick=()=>{
-  composeOverlay.classList.add('show');
-  composeCard.classList.remove('folding');
-  piiWarn.classList.remove('show');
-  sendBtn.disabled=false;
-  targetRadius=4.6;
-  setTimeout(()=>msgInput.focus(),250);
-};
-document.getElementById('cancelBtn').onclick=closeCompose;
-composeOverlay.addEventListener('click', e=>{ if(e.target===composeOverlay) closeCompose(); });
-function closeCompose(){ composeOverlay.classList.remove('show'); targetRadius=8.4; }
-
-msgInput.addEventListener('input', ()=>{
-  charCount.textContent=msgInput.value.length+' / 500';
-  piiWarn.classList.remove('show');
-});
-
-sendBtn.onclick=async ()=>{
-  const text=msgInput.value.trim();
-  if(text.length<2){ toast('Write something first — anything on your mind 🤍'); return; }
-  const bad=guardCheck(text);
-  if(bad){ piiWarn.textContent='🚫 '+bad; piiWarn.classList.add('show'); return; }
-
-  const lastSend=Number(store.get('ps_last')||0);
-  if(Date.now()-lastSend<30000){ toast('Easy there ✋ one plane every 30 seconds.'); return; }
-
-  sendBtn.disabled=true;
-  const msg={t:text, l:navigator.language?.slice(0,2)||'en', m:mood, ts:Date.now(), h:0, v:0};
-  const r=await apiAdd(msg);
-  if(r?.error==='pii'){
-    sendBtn.disabled=false;
-    piiWarn.textContent='🚫 Contact info or promotion detected. This sky is for feelings only.';
-    piiWarn.classList.add('show');
-    return;
-  }
-  if(r?.id){ msg.id=r.id; rememberMine(r.id); }
-  store.set('ps_last', String(Date.now()));
-  allTime++;
-
-  composeCard.classList.add('folding');
-  whoosh();
-  setTimeout(()=>{
-    composeOverlay.classList.remove('show');
-    msgInput.value=''; charCount.textContent='0 / 500';
-    sendBtn.disabled=false;
-    launch(msg);
-  }, REDUCED?50:1050);
-};
-
-let launching=null;
-function launch(msg){
-  const p=addPlane(msg,{phase:0});
-  const start=camera.position.clone()
-    .add(new THREE.Vector3(0,-.7,0))
-    .add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.4));
-  launching={p,start,t0:perfT,dur:REDUCED?.1:3.4};
-  targetRadius=8.4;
-  toast("It's up there now 🛩️ Come back to see who found it.");
-  mineMsg=msg;
-  document.getElementById('mineHugs').textContent=0;
-  document.getElementById('mineViews').textContent=0;
-  document.getElementById('mineChip').style.display='inline-block';
-}
-
-/* catch a random one */
-function catchRandom(silent){
-  if(!planes.length) return;
-  const p=planes[Math.floor(Math.random()*planes.length)];
-  const pos=planePos(p,perfT);
-  targetTheta=Math.atan2(pos.z,pos.x);
-  targetPhi=Math.max(.5,Math.min(2.6,Math.acos(pos.y/pos.length())));
-  if(!silent) whoosh(.5);
-  setTimeout(()=>openMessage(p.msg,p.mesh), REDUCED?60:650);
-}
-document.getElementById('catchBtn').onclick=()=>catchRandom(false);
-
-/* ============================================================
-   READ + HUG + REPORT + TRANSLATE
-   ============================================================ */
-const readOverlay=document.getElementById('readOverlay');
-const readText=document.getElementById('readText');
-const readTranslated=document.getElementById('readTranslated');
-const readWhen=document.getElementById('readWhen');
-const readGone=document.getElementById('readGone');
-const readMood=document.getElementById('readMood');
-const readViews=document.getElementById('readViews');
-const translateStatus=document.getElementById('translateStatus');
-const langSelect=document.getElementById('langSelect');
-const hugBtn=document.getElementById('hugBtn');
-let currentMsg=null, highlighted=null;
-
-function openMessage(msg, mesh){
-  currentMsg=msg;
-  if(highlighted) highlighted.material=planeMaterial(highlighted.userData.msg?.m||'');
-  highlighted=mesh; mesh.material=planeMaterial('',true);
-  readText.textContent=msg.t;
-  readText.dir=/[\u0600-\u06FF\u0590-\u05FF]/.test(msg.t)?'rtl':'ltr';
-  readTranslated.classList.remove('show'); readTranslated.textContent='';
-  translateStatus.textContent=''; langSelect.value='';
-  readMood.textContent=msg.m||'';
-  readWhen.textContent=timeAgo(msg.ts);
-  readViews.textContent=msg.v?`· 👀 ${msg.v}`:'';
-  readGone.textContent=goneIn(msg.ts);
-  const hugKey='ps_hug_'+(msg.id||msg.t.slice(0,20));
-  hugBtn.classList.toggle('hugged', !!store.get(hugKey));
-  hugBtn.innerHTML=(store.get(hugKey)?'❤️ ':'🤍 ')+'<span>'+(msg.h||0)+'</span>';
-  document.getElementById('reportBtn').disabled=!!store.get('ps_rep_'+(msg.id||msg.t.slice(0,20)));
-  readOverlay.classList.add('show');
-  msg.v=(msg.v||0)+1;
-  apiView(msg.id);
-}
-
-hugBtn.onclick=async ()=>{
-  if(!currentMsg) return;
-  const hugKey='ps_hug_'+(currentMsg.id||currentMsg.t.slice(0,20));
-  if(store.get(hugKey)) return;
-  store.set(hugKey,'1');
-  currentMsg.h=(currentMsg.h||0)+1;
-  hugBtn.classList.add('hugged');
-  hugBtn.innerHTML='❤️ <span>'+currentMsg.h+'</span>';
-  chime();
-  apiHug(currentMsg.id);
-};
-
-const reportBtn=document.getElementById('reportBtn');
-reportBtn.onclick=async ()=>{
-  if(!currentMsg) return;
-  const repKey='ps_rep_'+(currentMsg.id||currentMsg.t.slice(0,20));
-  if(store.get(repKey)){ toast('You already reported this one.'); return; }
-  if(!confirm('Report this note as inappropriate?')) return;
-  store.set(repKey,'1');
-  reportBtn.disabled=true;
-  apiReport(currentMsg.id);
-  const idx=planes.findIndex(p=>p.msg===currentMsg||(currentMsg.id&&p.msg.id===currentMsg.id));
-  if(idx>-1){
-    planesGroup.remove(planes[idx].mesh);
-    planes.splice(idx,1);
-    updateCount();
-    highlighted=null;
-  }
-  closeRead();
-  toast('Reported 🚩 Thanks for keeping the skies clean.');
-};
-
-document.getElementById('closeReadBtn').onclick=closeRead;
-readOverlay.addEventListener('click', e=>{ if(e.target===readOverlay) closeRead(); });
-function closeRead(){
-  readOverlay.classList.remove('show');
-  if(highlighted){ highlighted.material=planeMaterial(highlighted.userData.msg?.m||''); highlighted=null; }
-}
-
-let translateBusy=false;
-langSelect.addEventListener('change', async ()=>{
-  const lang=langSelect.value;
-  if(!lang||!currentMsg||translateBusy) return;
-  translateBusy=true;
-  translateStatus.textContent='Translating… ✨';
-  readTranslated.classList.remove('show');
-  try{
-    const out=await apiTranslate(currentMsg.t, lang);
-    readTranslated.textContent=out;
-    readTranslated.dir=/[\u0600-\u06FF\u0590-\u05FF]/.test(out)?'rtl':'ltr';
-    readTranslated.classList.add('show');
-    translateStatus.textContent='';
-  }catch(e){
-    translateStatus.textContent=DEMO
-      ? 'Translation needs the backend — connect your Apps Script URL.'
-      : "Couldn't translate — pick the language again to retry.";
-    langSelect.value='';
-  }
-  translateBusy=false;
-});
-
-/* ---------- helpers ---------- */
-function toast(msg){
-  const t=document.getElementById('toast');
-  t.textContent=msg; t.classList.add('show');
-  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3600);
-}
-function timeAgo(ts){
-  if(!ts) return '';
-  const m=Math.max(1,Math.round((Date.now()-ts)/60000));
-  if(m<60) return `${m}m ago`;
-  const h=Math.round(m/60);
-  if(h<24) return `${h}h ago`;
-  return `${Math.round(h/24)}d ago`;
-}
-function goneIn(ts){
-  if(!ts) return 'anonymous';
-  const left=ts+WEEK-Date.now();
-  if(left<=0) return 'fading away…';
-  const d=Math.floor(left/86400000), h=Math.floor((left%86400000)/3600000);
-  return `🔥 gone in ${d}d ${h}h`;
-}
-
-/* intro tagline cycles through world languages */
-const TAGS=[
-  "say the thing you can't tell anyone",
-  "قل الشيء الذي لا تستطيع قوله لأحد",
-  "di lo que no puedes decirle a nadie",
-  "dis ce que tu ne peux dire à personne",
-  "söyleyemediğin şeyi burada söyle",
-  "скажи то, что не можешь сказать никому",
-  "誰にも言えないことを、ここで",
-  "말할 수 없던 그 한마디를 여기에",
-];
-let tagI=0;
-setInterval(()=>{
-  const el=document.getElementById('introTag');
-  if(!el || document.getElementById('intro').classList.contains('hide')) return;
-  el.style.opacity=0;
-  setTimeout(()=>{ tagI=(tagI+1)%TAGS.length; el.textContent=TAGS[tagI]; el.style.opacity=1; },400);
-},2600);
-
-/* intro star specks */
-(function introStars(){
-  const intro=document.getElementById('intro');
-  for(let i=0;i<40;i++){
-    const s=document.createElement('div');
-    s.className='iStar';
-    const sz=1+Math.random()*2;
-    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s`;
-    intro.appendChild(s);
-  }
-})();
-
-/* ============================================================
-   LOOP
-   ============================================================ */
-let perfT=0, last=performance.now();
-function loop(now){
-  requestAnimationFrame(loop);
-  const dt=Math.min(.05,(now-last)/1000); last=now;
-  perfT+=dt;
-
-  earth.rotation.y+=dt*.028;
-  clouds.rotation.y+=dt*.038;
-  if(autoSpin&&!dragging) targetTheta+=dt*.02;
-
-  starA.opacity=.75+Math.sin(perfT*1.7)*.15;
-  starB.opacity=.75+Math.sin(perfT*2.3+2)*.15;
-
-  moonAngle+=dt*.02;
-  moon.position.set(Math.cos(moonAngle)*13,3.2,Math.sin(moonAngle)*13);
-  moon.rotation.y+=dt*.01;
-
-  camRadius+=(targetRadius-camRadius)*Math.min(1,dt*2.2);
-  camTheta+=(targetTheta-camTheta)*Math.min(1,dt*6);
-  camPhi+=(targetPhi-camPhi)*Math.min(1,dt*6);
-  camera.position.set(
-    camRadius*Math.sin(camPhi)*Math.cos(camTheta),
-    camRadius*Math.cos(camPhi),
-    camRadius*Math.sin(camPhi)*Math.sin(camTheta)
-  );
-  camera.lookAt(0,0,0);
-
-  for(const p of planes){
-    if(launching&&launching.p===p){
-      const k=Math.min(1,(perfT-launching.t0)/launching.dur);
-      const ease=1-Math.pow(1-k,3);
-      const target=planePos(p,perfT);
-      p.mesh.position.lerpVectors(launching.start,target,ease);
-      p.mesh.lookAt(planePos(p,perfT+.1).lerp(camera.position,1-ease));
-      if(k>=1) launching=null;
-      continue;
-    }
-    const pos=planePos(p,perfT);
-    pos.addScaledVector(pos.clone().normalize(),Math.sin(perfT*1.3+p.wob)*.05);
-    p.mesh.position.copy(pos);
-    p.mesh.lookAt(planePos(p,perfT+(p.speed>0?.12:-.12)));
-    if(p.speed<0) p.mesh.rotateY(Math.PI);
-    p.mesh.rotateZ(Math.sin(perfT+p.wob)*.15);
-  }
-
-  for(let i=shooters.length-1;i>=0;i--){
-    const s=shooters[i];
-    s.life+=dt;
-    s.line.position.addScaledVector(s.dir,s.speed*dt);
-    s.line.material.opacity=Math.max(0,.9-s.life*.55);
-    if(s.life>1.8){ scene.remove(s.line); shooters.splice(i,1); }
-  }
-
-  renderer.render(scene,camera);
-}
-requestAnimationFrame(loop);
-
-/* ---------- boot ---------- */
-(async function(){
-  const firstVisit=!store.get('ps_seen');
-  await loadMessages();
-  setTimeout(()=>{
-    document.getElementById('intro').classList.add('hide');
-    targetRadius=8.4;
-    if(firstVisit && !REDUCED){
-      store.set('ps_seen','1');
-      setTimeout(()=>{
-        toast('Someone left this in the sky for anyone to find…');
-        catchRandom(true);
-      },2400);
-    }else if(lastVisitNew>0){
-      setTimeout(()=>toast(`🛩️ ${lastVisitNew} new note${lastVisitNew>1?'s':''} flew in since your last visit.`),1800);
-    }
-  }, REDUCED?200:2100);
-
-  if(!DEMO) setInterval(async ()=>{
-    const data=await apiList();
-    const known=new Set(planes.map(p=>p.msg.id));
-    const msgs=(data?.messages||[]).map(m=>({id:m.id,t:m.t,l:m.l,m:m.m||'',ts:Number(m.ts),h:Number(m.h)||0,v:Number(m.v)||0}));
-    msgs.forEach(m=>{ if(!known.has(m.id)) addPlane(m); });
-    allTime=Number(data?.total)||allTime;
-    updateCount();
-    refreshMine(msgs);
-  },90000);
-})();
-</script>
+<!-- about -->
+<div class="overlay" id="aboutOv" role="dialog" aria-modal="true" aria-label="About Paper Skies">
+  <div class="sheet">
+    <h2>Paper <span>Skies</span></h2>
+    <div>A place to say the thing you can't tell anyone — and to find out you're not the only one.</div>
+    <div class="stat-row">
+      <div class="stat"><b id="sRead">0</b><small>notes you caught</small></div>
+      <div class="stat"><b id="sSent">0</b><small>planes you flew</small></div>
+      <div class="stat"><b id="sFelt">0</b><small>people felt yours</small></div>
+    </div>
+    <h3>The globe is live</h3>
+    The Earth is lit exactly as it is right now — wherever it's dark on the globe, it's night there this minute.
+    <h3>House rules</h3>
+    <ul>
+      <li>Real feelings only. Be kind.</li>
+      <li>No names, numbers, emails, handles or links.</li>
+      <li>No selling, promoting or meetups.</li>
+      <li>Tap 🚩 on anything that breaks the rules — 3 reports and it's gone for everyone.</li>
+    </ul>
+    <h3>Privacy</h3>
+    No accounts, no names, no tracking. Notes are public for 7 days, then deleted. <a href="privacy.html">Full privacy policy</a>.
+    <h3>Need to talk to someone?</h3>
+    Free, confidential support in your country: <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>
+    <button class="close" id="aboutClose">Back to the sky</button>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><div id="nogl">Paper Skies needs JavaScript to fly.</div></noscript>
+
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

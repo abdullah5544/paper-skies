@@ -1,61 +1,48 @@
-# Paper Skies 🛩️ — دليل النشر
+# Paper Skies 🛩️
 
-موقع عالمي للفضفضة المجهولة: رسالتك تصير طيارة ورقية تدور حول الأرض 7 أيام ثم تختفي.
+**Say the thing you can't tell anyone.** Your note folds into a paper plane and circles a live Earth for 7 days — read by strangers everywhere — then it's gone forever.
 
-المعمارية (نفس نمط مشاريعك — صفر تكلفة):
-- **الواجهة:** `index.html` على GitHub Pages
-- **الباكند:** `Code.gs` على Google Apps Script + Google Sheet
-- **الترجمة:** Anthropic API (المفتاح محفوظ في السيرفر فقط، لا يظهر أبداً في المتصفح)
+Live: https://abdullah5544.github.io/paper-skies/
 
----
+## What's in v4
 
-## الخطوة 1 — الباكند (10 دقائق)
+**The Earth is live.** The globe is lit by the real sun position right now (computed from the date and time), so wherever it's dark on screen, it's night there this minute. NASA Blue Marble day map, city lights that fade in across the night side, drifting cloud layer with soft shadows, terrain relief, sun glint on the oceans, sunset-tinted atmosphere at the day/night line, the real Milky Way behind it, and cinematic bloom. 4K maps load automatically on desktops.
 
-1. أنشئ Google Sheet جديد (سمّه مثلاً `paper-skies-db`)
-2. من الشيت: **Extensions ← Apps Script**
-3. احذف الكود الموجود والصق محتوى `Code.gs` كاملاً
-4. من **⚙️ Project Settings ← Script Properties ← Add script property**:
-   - Property: `ANTHROPIC_API_KEY`
-   - Value: مفتاحك `sk-ant-...`
-5. **Deploy ← New deployment ← Web app**:
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-6. انسخ رابط الـ Web app (ينتهي بـ `/exec`)
+**Planes with contrails.** Each note is a glowing plane tinted by its mood. Unread notes glow brighter, notes you've read dim, and your own planes are gold so you can find them.
 
-> عند أي تعديل مستقبلي على الكود: Deploy ← Manage deployments ← ✏️ ← New version
+**Reading loop.** Tap a plane (forgiving touch targets) or *Catch one*; *Next note →* keeps going, preferring notes you haven't read. Four supportive, text-free reactions (🤍 hug, 🫂 me too, 🌙 not alone, ✨ proud of you) so there's warmth without any way to exchange contact details. One-tap translation into your own language, share any note as a ready-made image card, deep links (`#n=<id>`).
 
-## الخطوة 2 — الواجهة (5 دقائق)
+**Reasons to come back.** First visit drops you straight into a stranger's note. Your planes show live reaction and view counts, and returning visits tell you how many people felt your note and how many new planes landed since you left.
 
-1. افتح `index.html` وابحث عن السطر:
-   ```js
-   const API_URL = '';
-   ```
-   والصق رابط `/exec` بين علامتي التنصيص
-2. أنشئ مستودع GitHub جديد (مثلاً `paper-skies`) وارفع `index.html`
-3. **Settings ← Pages ← Source: main branch** ← احفظ
-4. موقعك: `https://abdullah5544.github.io/paper-skies/`
+**Safety.** Multilingual contact/selling/meetup filter (client and server), house rules before the first note, report = hidden for you immediately and for everyone after 3 reports, and gentle support with a link to free helplines when someone writes about wanting to die — the note is never blocked or shamed.
 
----
+**Fast and offline-ready.** Three.js, fonts and textures are self-hosted (no third-party CDNs), cached by a service worker, and the last sky you saw shows when you're offline. Installable as an app on iPhone and Android.
 
-## الميزات المبنية
+## Structure
 
-| الميزة | التفاصيل |
-|---|---|
-| 🌍 أرض واقعية | قارات بإحداثيات حقيقية، محيطات لامعة، غلاف جوي، غيوم، ميلان محوري، قمر يدور |
-| 🛩️ إطلاق سينمائي | الورقة تنطوي وتنطلق، والكاميرا تبتعد لتكشف المدار |
-| ⏳ حذف تلقائي | الرسائل تختفي بعد 7 أيام (فلترة عند القراءة + حذف الصفوف من الشيت) |
-| 🔒 حماية الخصوصية | حظر الإيميلات وأرقام الجوال والروابط والمعرّفات — في المتصفح **وفي السيرفر** |
-| ❤️ احتضان | تفاعل واحد لكل شخص على كل رسالة، محفوظ في الشيت |
-| 🎲 التقط رسالة | زر يدير الكاميرا نحو طيارة عشوائية ويفتحها |
-| 🌐 ترجمة فورية | 13 لغة عبر Claude Haiku مع كاش 6 ساعات لتوفير التكلفة |
-| 😔❤️😤 مزاج الرسالة | يلوّن الطيارة في السماء بدرجة خفيفة |
-| 🔊 صوت | whoosh عند الإطلاق ونغمة عند الاحتضان (مطفي افتراضياً) |
-| ✨ أجواء | مجرة، شهب، دوران تلقائي، عدّاد الرسائل الكلي |
-| 🛡️ ضد الإغراق | إرسال واحد كل 30 ثانية + حد أقصى للرسائل الحية |
-| 📱 موبايل | سحب وقرص للتكبير، safe areas، تقليل الحركة لمن يفضّله |
+```
+index.html            markup
+css/app.css           styles
+js/app.js             app: data, reading, writing, hooks
+js/sky.js             3D engine: Earth shaders, planes, contrails, picking
+js/guard.js           content guard + crisis detection
+vendor/three/         three.js r170 + postprocessing (MIT)
+assets/tex/           NASA-derived Earth maps (WebP)
+assets/fonts/         Space Grotesk + Caveat (OFL)
+apps-script/Code.gs   backend (Google Apps Script + Sheets)
+privacy.html          privacy policy
+sw.js                 offline cache
+```
 
-## ملاحظات
+## Backend
 
-- **وضع تجريبي:** لو تركت `API_URL` فارغاً، الموقع يشتغل محلياً (رسائل تجريبية + حفظ في جهاز الزائر فقط) — مفيد للمعاينة قبل ربط الباكند.
-- **التكلفة:** الترجمة الوحيدة التي تكلّف (هللات مع Haiku + الكاش). كل الباقي مجاني.
-- **مراقبة المحتوى:** كل الرسائل في الشيت — احذف أي صف يدوياً ويختفي من الموقع خلال 90 ثانية (تحديث تلقائي).
+The site works with any version of the backend. Updating to `apps-script/Code.gs` v4 adds separate counts for the four reactions, faster cached reads and safe concurrent writes:
+
+1. Open the Apps Script project → replace the code with `apps-script/Code.gs` → Save.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** The `/exec` URL stays the same.
+
+Until then, every reaction is counted as a hug.
+
+## Credits
+
+Earth imagery: NASA Visible Earth / Black Marble, via [three-globe](https://github.com/vasturiano/three-globe) (MIT). 3D: [three.js](https://threejs.org) (MIT). Fonts: Space Grotesk, Caveat (SIL OFL).
