@@ -52,6 +52,7 @@ async function apiList() {
     store.set('ps_cache', { at: Date.now(), total: d.total || 0, messages: msgs.slice(-160) });
     return { ok: true, total: Number(d.total) || msgs.length, messages: msgs };
   } catch (e) {
+    console.warn('[sky] backend list failed:', e && e.message || e);
     const c = store.get('ps_cache');
     return { ok: false, total: c?.total || 0, messages: (c?.messages || []).map(norm) };
   }
@@ -65,10 +66,53 @@ async function apiReact(id, kind) {
 }
 const apiView = id => { if (!isLocal(id)) api({ action: 'view', id }).catch(() => {}); };
 const apiReport = id => { if (!isLocal(id)) api({ action: 'report', id }).catch(() => {}); };
-async function apiTranslate(text, lang) {
-  const r = await api({ action: 'translate', text, lang }, 15000);
-  if (r && r.translation) return r.translation;
-  throw new Error(r && r.error || 'no translation');
+/* Translation never depends on one service: our backend first, then Google's
+   public endpoint, then MyMemory. The first one that answers wins. */
+const LANG_CODE = { English: 'en', Spanish: 'es', Arabic: 'ar', French: 'fr', German: 'de', Portuguese: 'pt', Turkish: 'tr', Hindi: 'hi', Indonesian: 'id', Chinese: 'zh-CN', Japanese: 'ja', Korean: 'ko', Russian: 'ru' };
+function guessLang(text, hint) {
+  if (/[\u0600-\u06FF]/.test(text)) return 'ar';
+  if (/[\u3040-\u30FF]/.test(text)) return 'ja';
+  if (/[\uAC00-\uD7AF]/.test(text)) return 'ko';
+  if (/[\u4E00-\u9FFF]/.test(text)) return 'zh-CN';
+  if (/[\u0400-\u04FF]/.test(text)) return 'ru';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';
+  return (hint || 'en').slice(0, 2);
+}
+async function getJSON(url, timeout = 9000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeout);
+  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(timer); }
+}
+async function apiTranslate(text, lang, hint) {
+  const to = LANG_CODE[lang] || 'en';
+  const q = encodeURIComponent(text);
+  const tries = [
+    async () => {
+      const r = await api({ action: 'translate', text, lang }, 9000);
+      if (r && r.translation) return r.translation;
+      throw new Error(r && r.error || 'backend: no translation');
+    },
+    async () => {
+      const d = await getJSON(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${to}&dt=t&q=${q}`);
+      const out = (d && d[0] || []).map(s => s && s[0] || '').join('');
+      if (!out) throw new Error('google: empty');
+      return out;
+    },
+    async () => {
+      const from = guessLang(text, hint);
+      if (from.slice(0, 2) === to.slice(0, 2)) return text;
+      const d = await getJSON(`https://api.mymemory.translated.net/get?q=${q}&langpair=${from}|${to}`);
+      const out = d && d.responseStatus == 200 && d.responseData && d.responseData.translatedText;
+      if (!out || /MYMEMORY WARNING|INVALID/i.test(out)) throw new Error('mymemory: ' + (d && d.responseDetails || 'empty'));
+      return out;
+    },
+  ];
+  let last;
+  for (const t of tries) {
+    try { return await t(); } catch (e) { last = e; console.warn('[translate]', e && e.message || e); }
+  }
+  throw last || new Error('translation failed');
 }
 
 /* ---------------- helpers ---------------- */
@@ -373,8 +417,7 @@ async function translateTo(lang) {
   $('tStatus').textContent = 'Translating… ✨';
   $('trans').hidden = true;
   try {
-    if (isLocal(msg.id) && !API_URL) throw new Error('offline');
-    const out = await apiTranslate(msg.t, lang);
+    const out = await apiTranslate(msg.t, lang, msg.l);
     if (current?.msg !== msg) return;
     $('trans').textContent = out; $('trans').dir = isRTL(out) ? 'rtl' : 'auto';
     $('trans').hidden = false; $('tStatus').textContent = '';
