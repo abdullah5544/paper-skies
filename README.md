@@ -2,7 +2,7 @@
 
 **Say the thing you can't tell anyone.** Your note folds into a paper plane and circles a live Earth for 7 days — read by strangers everywhere — then it's gone forever.
 
-Live: https://abdullah5544.github.io/paper-skies/
+Live: https://paperskies.app
 
 ## What's in v4
 
