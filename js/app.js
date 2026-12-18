@@ -502,11 +502,17 @@ async function noteCard(msg) {
 
   x.direction = 'ltr'; x.textAlign = 'center';
   x.fillStyle = '#ffd166'; x.font = '700 34px "Space Grotesk", sans-serif';
-  x.fillText('P A P E R   S K I E S', W / 2, H - 150);
+  x.fillText('P A P E R   S K I E S', W / 2, H - 196);
   x.fillStyle = '#aab3d6'; x.font = '400 26px "Space Grotesk", sans-serif';
-  x.fillText(`${msg.m || '🛩️'}  a stranger sent this into the sky · ${ago(msg.ts)}`, W / 2, H - 104);
-  x.fillStyle = '#6d77a0'; x.font = '400 22px "Space Grotesk", sans-serif';
-  x.fillText('say the thing you can\'t tell anyone', W / 2, H - 66);
+  x.fillText(`${msg.m || '🛩️'}  a stranger sent this into the sky · ${ago(msg.ts)}`, W / 2, H - 150);
+  // the link, in a pill, so anyone who sees the story can find the sky
+  x.font = '700 34px "Space Grotesk", sans-serif';
+  const url = 'paperskies.app', uw = x.measureText(url).width + 72, uh = 62, uy = H - 112;
+  x.fillStyle = 'rgba(255,209,102,.14)'; roundRect(x, W / 2 - uw / 2, uy, uw, uh, uh / 2); x.fill();
+  x.strokeStyle = 'rgba(255,209,102,.6)'; x.lineWidth = 2; x.stroke();
+  x.fillStyle = '#ffd166'; x.textBaseline = 'middle';
+  x.fillText(url, W / 2, uy + uh / 2 + 1);
+  x.textBaseline = 'alphabetic';
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
