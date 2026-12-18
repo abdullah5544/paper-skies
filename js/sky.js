@@ -211,6 +211,7 @@ export class Sky {
       bumpMap: { value: bump }, waterMap: { value: water },
       sunDir: { value: this.sunDir }, cloudRot: { value: 0 },
       texel: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
+      lightBoost: { value: this.post ? 1.0 : 1.6 },
     };
     const earthMat = new THREE.ShaderMaterial({
       uniforms: this.earthUniforms,
@@ -225,7 +226,7 @@ export class Sky {
         }`,
       fragmentShader: /* glsl */`
         uniform sampler2D dayMap, nightMap, cloudMap, bumpMap, waterMap;
-        uniform vec3 sunDir; uniform float cloudRot; uniform vec2 texel;
+        uniform vec3 sunDir; uniform float cloudRot; uniform vec2 texel; uniform float lightBoost;
         varying vec2 vUv; varying vec3 vN; varying vec3 vWp;
         void main(){
           vec3 n = normalize(vN);
@@ -260,10 +261,13 @@ export class Sky {
           // city lights on the night side, faint moonlit land underneath
           float nightMix = 1.0 - smoothstep(-0.2, 0.06, ndl);
           float L = smoothstep(0.12, 0.75, night.r);
-          vec3 lights = vec3(1.0, 0.7, 0.38) * (L * 0.75 + L * L * 0.35);
-          col += lights * nightMix * (1.0 - 0.6 * cloud);
-          col += day * vec3(0.55, 0.7, 1.0) * 0.045 * nightMix;
-          col += vec3(0.6, 0.7, 0.9) * cloud * 0.03 * nightMix;
+          vec3 lights = vec3(1.0, 0.72, 0.4) * (L * 0.75 + L * L * 0.35) * lightBoost;
+          col += lights * nightMix * (1.0 - 0.55 * cloud);
+          // moonlight: continents, oceans and clouds stay readable on the night side
+          col += day * vec3(0.45, 0.58, 0.95) * 0.30 * nightMix;
+          float halo = texture2D(nightMap, vUv, 3.5).r;
+          col += vec3(1.0, 0.66, 0.32) * halo * 0.9 * (lightBoost - 0.6) * nightMix * (1.0 - 0.5 * cloud);
+          col += vec3(0.5, 0.6, 0.85) * cloud * 0.16 * nightMix;
 
           // sun glint on the oceans
           vec3 H = normalize(s + V);
@@ -303,7 +307,7 @@ export class Sky {
             float d = dot(normalize(vN), normalize(sunDir));
             float lit = clamp(d * 1.15 + 0.08, 0.0, 1.0);
             float twi = smoothstep(-0.2, 0.0, d) * (1.0 - smoothstep(0.0, 0.25, d));
-            vec3 c = vec3(0.93) * (0.035 + lit * 0.95) + vec3(1.0, 0.45, 0.2) * twi * 0.35;
+            vec3 c = vec3(0.93) * (0.09 + lit * 0.95) + vec3(1.0, 0.45, 0.2) * twi * 0.35;
             gl_FragColor = vec4(c, a * 0.92);
           }`,
       })
