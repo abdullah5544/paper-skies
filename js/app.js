@@ -160,7 +160,13 @@ sky.frameTerminator(homeLon);            // half in sunlight, half at night — 
 sky.lookAtLatLon(18, sky.anchorLon, true);
 if (/[?&]debug/.test(location.search)) window.__sky = sky;
 sky.cam.r = REDUCED ? 8.6 : 40; sky.cam.tr = REDUCED ? 8.6 : 40;
-setInterval(() => sky.updateSun(), 60000);
+function tickClock() {
+  const t = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  $('liveTime').textContent = ` as of ${t}`;
+}
+tickClock();
+setInterval(() => { sky.updateSun(); tickClock(); }, 60000);
+setTimeout(() => { tickClock(); setInterval(tickClock, 60000); }, (60 - new Date().getSeconds()) * 1000);
 
 /* ---------------- notes in the sky ---------------- */
 const SEEDS = [
