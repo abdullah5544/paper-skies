@@ -156,12 +156,8 @@ const sky = new Sky($('scene'), { reduced: REDUCED, quality: strong ? 'high' : '
 
 // open on the viewer's own side of the world (from timezone — no location permission needed)
 const homeLon = Math.max(-170, Math.min(170, -new Date().getTimezoneOffset() / 4));
-{ // frame the viewer's side of the world with the day/night line crossing it — the prettiest view
-  const sunLon = sky.subsolar.lon;
-  const diff = ((homeLon - sunLon + 540) % 360) - 180;
-  const viewLon = Math.abs(diff) < 50 ? homeLon - 25 * Math.sign(diff || 1) : sunLon + Math.sign(diff) * 62;
-  sky.lookAtLatLon(18, viewLon, true);
-}
+sky.frameTerminator(homeLon);            // half in sunlight, half at night — the line on the viewer's side
+sky.lookAtLatLon(18, sky.anchorLon, true);
 if (/[?&]debug/.test(location.search)) window.__sky = sky;
 sky.cam.r = REDUCED ? 8.6 : 40; sky.cam.tr = REDUCED ? 8.6 : 40;
 setInterval(() => sky.updateSun(), 60000);

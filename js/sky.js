@@ -79,7 +79,7 @@ export class Sky {
     this.dpr = Math.min(window.devicePixelRatio || 1, this.quality === 'high' ? 2 : 1.5);
     r.setPixelRatio(this.dpr);
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = this.quality === 'high' ? 1.0 : 1.15;
+    r.toneMappingExposure = 1.0;
     r.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
@@ -211,7 +211,7 @@ export class Sky {
       bumpMap: { value: bump }, waterMap: { value: water },
       sunDir: { value: this.sunDir }, cloudRot: { value: 0 },
       texel: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
-      lightBoost: { value: this.post ? 1.0 : 1.6 },
+      lightBoost: { value: this.post ? 1.0 : 1.3 },
     };
     const earthMat = new THREE.ShaderMaterial({
       uniforms: this.earthUniforms,
@@ -249,7 +249,7 @@ export class Sky {
           float cloud = texture2D(cloudMap, vec2(fract(vUv.x - cloudRot / 6.2831853), vUv.y)).r;
 
           float dayMix = smoothstep(-0.12, 0.22, ndl);
-          float diffuse = clamp(ndlb, 0.0, 1.0);
+          float diffuse = pow(clamp(ndlb, 0.0, 1.0), 0.8);
 
           // daylight with soft cloud shadows
           vec3 col = day * (diffuse * 1.35 + 0.015) * (1.0 - 0.42 * cloud * dayMix);
@@ -264,10 +264,10 @@ export class Sky {
           vec3 lights = vec3(1.0, 0.72, 0.4) * (L * 0.75 + L * L * 0.35) * lightBoost;
           col += lights * nightMix * (1.0 - 0.55 * cloud);
           // moonlight: continents, oceans and clouds stay readable on the night side
-          col += day * vec3(0.5, 0.62, 1.0) * 0.58 * nightMix;
+          col += day * vec3(0.45, 0.58, 1.0) * 0.10 * nightMix;
           float halo = texture2D(nightMap, vUv, 3.5).r;
           col += vec3(1.0, 0.66, 0.32) * halo * 0.9 * (lightBoost - 0.6) * nightMix * (1.0 - 0.5 * cloud);
-          col += vec3(0.55, 0.65, 0.9) * cloud * 0.28 * nightMix;
+          col += vec3(0.55, 0.65, 0.9) * cloud * 0.05 * nightMix;
 
           // sun glint on the oceans
           vec3 H = normalize(s + V);
@@ -283,6 +283,8 @@ export class Sky {
           col = mix(col, atmo * atmoLit * 1.1, fres * 0.6);
 
           gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     });
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R, 128, 128), earthMat);
@@ -307,8 +309,10 @@ export class Sky {
             float d = dot(normalize(vN), normalize(sunDir));
             float lit = clamp(d * 1.15 + 0.08, 0.0, 1.0);
             float twi = smoothstep(-0.2, 0.0, d) * (1.0 - smoothstep(0.0, 0.25, d));
-            vec3 c = vec3(0.93) * (0.16 + lit * 0.9) + vec3(1.0, 0.45, 0.2) * twi * 0.35;
+            vec3 c = vec3(0.93) * (0.03 + lit * 0.95) + vec3(1.0, 0.45, 0.2) * twi * 0.35;
             gl_FragColor = vec4(c, a * 0.92);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
           }`,
       })
     );
@@ -334,6 +338,8 @@ export class Sky {
             float sunset = exp(-pow(d / 0.22, 2.0));
             vec3 c = mix(vec3(0.28, 0.52, 1.0), vec3(1.0, 0.5, 0.25), sunset * 0.6);
             gl_FragColor = vec4(c * i * lit * 1.15, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
           }`,
       })
     );
@@ -357,12 +363,22 @@ export class Sky {
   }
 
   /* real sun position — call every minute */
+  /** park the camera on the terminator, on the side nearest homeLon */
+  frameTerminator(homeLon) {
+    this.homeLon = homeLon;
+    const sunLon = this.subsolar.lon;
+    const diff = ((homeLon - sunLon + 540) % 360) - 180;
+    this.anchorSide = diff >= 0 ? 1 : -1;
+    this.anchorLon = sunLon + this.anchorSide * 62;
+  }
+
   updateSun() {
     const ss = subsolarPoint(new Date());
     this.subsolar = ss;
     this.sunDir.copy(llToVec(ss.lat, ss.lon)).normalize();
     this.sunSprite.position.copy(this.sunDir).multiplyScalar(700);
     this.sunLight.position.copy(this.sunDir).multiplyScalar(50);
+    if (this.anchorSide) this.anchorLon = ss.lon + this.anchorSide * 62;
   }
 
   /** point the camera at a place on Earth (deg) */
@@ -549,7 +565,14 @@ export class Sky {
 
     // camera with inertia
     const cam = this.cam;
-    if (this.autoSpin && !this.dragging) cam.ttheta += dt * 0.022;
+    if (this.autoSpin && !this.dragging) {
+      if (this.anchorLon != null) {
+        // keep the day/night line in view: drift gently back and forth across it
+        const lon = this.anchorLon + Math.sin(t * 0.035) * 22;
+        cam.ttheta = this._nearestAngle(-lon * D2R, cam.ttheta);
+        cam.tphi += (1.2 - cam.tphi) * Math.min(1, dt * 0.3);
+      } else cam.ttheta += dt * 0.022;
+    }
     if (!this.dragging && Math.abs(cam.vel) > 1e-4) { cam.ttheta += cam.vel; cam.vel *= Math.pow(0.04, dt); }
     cam.r += (cam.tr - cam.r) * Math.min(1, dt * (cam.r > 16 ? 1.1 : 2.0));
     cam.theta += (cam.ttheta - cam.theta) * Math.min(1, dt * 5);
