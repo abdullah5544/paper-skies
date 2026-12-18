@@ -75,7 +75,7 @@ export class Sky {
 
   /* ---------------- renderer + post ---------------- */
   _initRenderer() {
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: this.quality === 'high' ? 'high-performance' : 'default' });
     this.dpr = Math.min(window.devicePixelRatio || 1, this.quality === 'high' ? 2 : 1.5);
     r.setPixelRatio(this.dpr);
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -85,11 +85,16 @@ export class Sky {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 2000);
 
-    this.composer = new EffectComposer(r);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.5, 1.0);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
+    // Post-processing (bloom) only on desktop. On phones, Safari blanks the canvas
+    // intermittently with off-screen render targets, so phones render directly.
+    this.post = this.quality === 'high';
+    if (this.post) {
+      this.composer = new EffectComposer(r);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.5, 1.0);
+      this.composer.addPass(this.bloom);
+      this.composer.addPass(new OutputPass());
+    }
 
     this.resize = this.resize.bind(this);
     let rt = 0;
@@ -104,15 +109,14 @@ export class Sky {
     this._size = { w, h, dpr: this.dpr };
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(this.dpr);
-    this.composer.setSize(w, h);
+    if (this.post) { this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); }
     const bs = this.quality === 'high' ? 0.5 : 0.35;
-    this.bloom.resolution.set(w * bs, h * bs);
+    if (this.post) this.bloom.resolution.set(w * bs, h * bs);
     this.camera.aspect = w / h;
     // keep the globe comfortably framed on tall phones
     this.camera.fov = w / h < 0.7 ? 58 : 48;
     this.camera.updateProjectionMatrix();
-    if (this.composer && this.earth) this.composer.render();   // never leave a cleared canvas on screen
+    if (this.earth) this.draw();   // never leave a cleared canvas on screen
   }
 
   /* ---------------- sky backdrop, sun, moon ---------------- */
@@ -647,12 +651,17 @@ export class Sky {
       this._fn = (this._fn || 0) + 1;
       if (this._fn > 180 && this._ft > 1 / 40) {
         this._perfDone = true;
-        this.bloom.enabled = false;
+        if (this.post) this.bloom.enabled = false;
         this.dpr = Math.min(this.dpr, 1.25);
         this._size = null; this.resize();
       } else if (this._fn > 600) this._perfDone = true;
     }
 
-    this.composer.render();
+    this.draw();
+  }
+
+  draw() {
+    if (this.post) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
   }
 }

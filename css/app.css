@@ -229,3 +229,13 @@ select.tbtn{appearance:none;-webkit-appearance:none;padding-right:12px;max-width
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
+
+/* iOS Safari: blurred glass on top of a WebGL canvas makes the canvas flash black.
+   Use solid tinted panels on iPhone/iPad instead. */
+@supports (-webkit-touch-callout: none) {
+  .chip, .ibtn, .ghost-cta, #mine, #toast { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .chip, .ibtn, .ghost-cta { background: rgba(12,16,32,.86); }
+  #mine { background: rgba(48,40,14,.9); }
+  #toast { background: rgba(14,20,40,.97); }
+  .overlay { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(2,3,9,.82); }
+}
