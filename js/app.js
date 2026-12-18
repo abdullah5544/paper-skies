@@ -631,19 +631,42 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 let deferredInstall = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (!standalone) $('installBtn').hidden = false; });
+const ua = navigator.userAgent;
+const iosMajor = +((ua.match(/OS (\d+)_/) || [])[1] || 0);
+const isIPad = /ipad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const inApp = isIOS && (/FBAN|FBAV|Instagram|Snapchat|TikTok|musical_ly|Twitter|Line\/|LinkedInApp|GSA\//i.test(ua) || !/Safari\//.test(ua));
+function showInstallGuide() {
+  const steps = $('installSteps'), arrow = $('installArrow');
+  const share = '<span class="k">⬆︎</span>';
+  let list;
+  if (inApp) list = null;
+  else if (iosMajor >= 26 && !isIPad) list = [`Tap <span class="k">•••</span> at the bottom right`, `Tap <b>Share</b> ${share}`, `Tap <b>More</b> if needed, then <b>Add to Home Screen</b>`, `Tap <b>Add</b> — done 🛩️`];
+  else list = [`Tap Share ${share} ${isIPad ? 'at the top' : 'at the bottom'}`, `Scroll down, tap <b>Add to Home Screen</b>`, `Tap <b>Add</b> — done 🛩️`];
+  steps.innerHTML = list ? list.map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('') : '';
+  steps.hidden = !list;
+  $('inAppNote').hidden = !!list;
+  arrow.hidden = !list || isIPad;
+  arrow.style.left = iosMajor >= 26 ? '' : '50%';
+  arrow.style.right = iosMajor >= 26 ? '18px' : '';
+  arrow.style.transform = iosMajor >= 26 ? '' : 'translateX(-50%)';
+  $('installOv').classList.add('show');
+}
+$('installClose').onclick = () => $('installOv').classList.remove('show');
+$('installOv').addEventListener('click', e => { if (e.target.id === 'installOv') $('installOv').classList.remove('show'); });
+$('copyLinkBtn').onclick = async () => { try { await navigator.clipboard.writeText('https://paperskies.app'); $('copyLinkBtn').textContent = 'Copied ✓ paste it in Safari'; } catch (e) {} };
 $('installBtn').onclick = async () => {
   if (deferredInstall) {
     deferredInstall.prompt();
     const { outcome } = await deferredInstall.userChoice;
     if (outcome === 'accepted') { $('installBtn').hidden = true; toast('Installed 🛩️ find Paper Skies on your home screen'); }
     deferredInstall = null;
-  } else if (isIOS) toast('On iPhone: tap Share ⬆️ then "Add to Home Screen" 🛩️', 5200);
+  } else if (isIOS) showInstallGuide();
 };
 if (isIOS && !standalone) {
   $('installBtn').hidden = false;
-  if (store.get('ps_visits', 0) >= 2 && !store.get('ps_ioshint')) {
-    store.set('ps_ioshint', 1);
-    setTimeout(() => toast('📲 Keep the sky one tap away: Share ⬆️ → "Add to Home Screen"', 5200), 20000);
+  if (store.get('ps_visits', 0) >= 2 && !store.get('ps_ioshint2')) {
+    store.set('ps_ioshint2', 1);
+    setTimeout(() => { if (!document.querySelector('.overlay.show')) showInstallGuide(); }, 25000);
   }
 }
 

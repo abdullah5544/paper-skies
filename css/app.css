@@ -179,6 +179,20 @@ select.tbtn{appearance:none;-webkit-appearance:none;padding-right:12px;max-width
 .stat b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
 .stat small{font-size:10.5px;color:var(--dim)}
 
+/* ---------- install guide ---------- */
+#installOv{align-items:flex-end}
+.sheet.install{text-align:center;margin-bottom:calc(var(--safe-b) + 74px)}
+.sheet.install .appicon{border-radius:15px;box-shadow:0 8px 24px rgba(0,0,0,.5);margin:0 auto 10px;display:block}
+.sheet.install h2{font-size:17px;letter-spacing:1px}
+.isub{font-size:12.5px;color:var(--dim);margin-bottom:12px}
+.steps{list-style:none;text-align:left;display:grid;gap:8px;margin:0}
+.steps li{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--glass-line);border-radius:14px;padding:11px 13px;color:var(--ink);font-size:14px}
+.steps li i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#3a2a03;font-weight:700;display:grid;place-items:center;font-size:13px}
+.steps .k{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:26px;padding:0 7px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:700;margin:0 2px}
+.inapp{margin-top:12px;font-size:13px;color:var(--ink-2)}
+.pointer{position:fixed;bottom:calc(var(--safe-b) + 8px);font-size:34px;color:var(--accent);text-shadow:0 0 18px rgba(255,209,102,.7);animation:nudge 1s ease-in-out infinite;pointer-events:none}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}
+
 /* ---------- toast ---------- */
 #toast{position:fixed;z-index:60;top:calc(var(--safe-t) + 70px);left:50%;transform:translate(-50%,-8px);
   background:rgba(14,20,40,.94);border:1px solid rgba(255,209,102,.38);color:var(--ink);font-size:12.5px;

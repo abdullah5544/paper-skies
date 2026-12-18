@@ -177,6 +177,22 @@
   </div>
 </div>
 
+<!-- iPhone install guide -->
+<div class="overlay" id="installOv" role="dialog" aria-modal="true" aria-label="Add Paper Skies to your Home Screen">
+  <div class="sheet install">
+    <img class="appicon" src="icons/apple-touch-icon.png" alt="" width="64" height="64">
+    <h2>Put Paper <span>Skies</span> on your Home Screen</h2>
+    <div class="isub">Opens full-screen like an app. Takes 10 seconds.</div>
+    <ol class="steps" id="installSteps"></ol>
+    <div class="inapp" id="inAppNote" hidden>
+      This browser can't add apps. Open this page in <b>Safari</b> first:
+      <button class="close" id="copyLinkBtn">Copy link</button>
+    </div>
+    <button class="close" id="installClose">Got it</button>
+  </div>
+  <div class="pointer" id="installArrow" aria-hidden="true">⬇</div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><div id="nogl">Paper Skies needs JavaScript to fly.</div></noscript>
 
