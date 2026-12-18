@@ -4,7 +4,7 @@
 import { Sky } from './sky.js';
 import { guardCheck, crisisCheck } from './guard.js';
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbxpDFxetsktcNyA0M1FvyF1X5hZ99zjoOvIpS6ccwdCBlqjHH26BGBxBGBzk6q8bSA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzQYtRcdXwyizl_LLcR6_GvEZvpPeedhbcmzo6vAOPgUJmQ10Wc4L7afh_oGVL-C9Ld6A/exec';
 const WEEK = 7 * 864e5;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;

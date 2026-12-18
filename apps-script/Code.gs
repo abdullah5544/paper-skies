@@ -51,8 +51,22 @@ function json_(o){
 }
 
 /* ---------------- sheet ---------------- */
+function book_(){
+  // works bound to a Sheet, or standalone (creates and remembers its own Sheet)
+  let ss = null;
+  try{ ss = SpreadsheetApp.getActiveSpreadsheet(); }catch(e){}
+  if(ss) return ss;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('SHEET_ID');
+  if(id){ try{ return SpreadsheetApp.openById(id); }catch(e){} }
+  ss = SpreadsheetApp.create('Paper Skies — notes');
+  props.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+function setup(){ sheet_(); Logger.log(book_().getUrl()); }
+
 function sheet_(){
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book_();
   let sh = ss.getSheetByName('messages');
   if(!sh){
     sh = ss.insertSheet('messages');
