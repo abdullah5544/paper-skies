@@ -75,7 +75,7 @@ export class Sky {
 
   /* ---------------- renderer + post ---------------- */
   _initRenderer() {
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     this.dpr = Math.min(window.devicePixelRatio || 1, this.quality === 'high' ? 2 : 1.5);
     r.setPixelRatio(this.dpr);
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -92,12 +92,17 @@ export class Sky {
     this.composer.addPass(new OutputPass());
 
     this.resize = this.resize.bind(this);
-    window.addEventListener('resize', this.resize);
+    let rt = 0;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(this.resize, 120); });
     this.resize();
   }
 
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
+    // Safari fires resize while its toolbars animate; re-allocating buffers each time blanks the canvas
+    if (this._size && this._size.w === w && this._size.h === h && this._size.dpr === this.dpr) return;
+    this._size = { w, h, dpr: this.dpr };
+    this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(this.dpr);
     this.composer.setSize(w, h);
@@ -107,6 +112,7 @@ export class Sky {
     // keep the globe comfortably framed on tall phones
     this.camera.fov = w / h < 0.7 ? 58 : 48;
     this.camera.updateProjectionMatrix();
+    if (this.composer && this.earth) this.composer.render();   // never leave a cleared canvas on screen
   }
 
   /* ---------------- sky backdrop, sun, moon ---------------- */
@@ -250,7 +256,7 @@ export class Sky {
           // city lights on the night side, faint moonlit land underneath
           float nightMix = 1.0 - smoothstep(-0.2, 0.06, ndl);
           float L = smoothstep(0.12, 0.75, night.r);
-          vec3 lights = vec3(1.0, 0.68, 0.34) * (L * 0.9 + L * L * 1.5);
+          vec3 lights = vec3(1.0, 0.7, 0.38) * (L * 0.75 + L * L * 0.35);
           col += lights * nightMix * (1.0 - 0.6 * cloud);
           col += day * vec3(0.55, 0.7, 1.0) * 0.045 * nightMix;
           col += vec3(0.6, 0.7, 0.9) * cloud * 0.03 * nightMix;
@@ -633,6 +639,18 @@ export class Sky {
       s.line.position.addScaledVector(s.dir, s.speed * dt);
       s.line.material.opacity = Math.max(0, 1 - s.life * 0.7);
       if (s.life > 1.4) { this.scene.remove(s.line); s.line.geometry.dispose(); this.shooters.splice(i, 1); }
+    }
+
+    // if this device struggles, drop the heavy effects instead of dropping frames
+    if (!this._perfDone) {
+      this._ft = (this._ft || 0) * 0.95 + dt * 0.05;
+      this._fn = (this._fn || 0) + 1;
+      if (this._fn > 180 && this._ft > 1 / 40) {
+        this._perfDone = true;
+        this.bloom.enabled = false;
+        this.dpr = Math.min(this.dpr, 1.25);
+        this._size = null; this.resize();
+      } else if (this._fn > 600) this._perfDone = true;
     }
 
     this.composer.render();
