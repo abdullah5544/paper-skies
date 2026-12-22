@@ -818,15 +818,6 @@ addEventListener('keydown', e => {
   else if (composeOv.classList.contains('show')) closeCompose();
 });
 
-/* intro tagline in many languages */
-const TAGS = ["say the thing you can't tell anyone", 'قل الشيء الذي لا تستطيع قوله لأحد', 'di lo que no puedes decirle a nadie', 'dis ce que tu ne peux dire à personne', 'söyleyemediğin şeyi burada söyle', 'скажи то, что не можешь сказать никому', '誰にも言えないことを、ここで', '말할 수 없던 그 한마디를 여기에', 'sag, was du niemandem sagen kannst'];
-let tagI = 0;
-const tagTimer = setInterval(() => {
-  const el = $('tag');
-  el.style.opacity = 0;
-  setTimeout(() => { tagI = (tagI + 1) % TAGS.length; el.textContent = TAGS[tagI]; el.dir = isRTL(TAGS[tagI]) ? 'rtl' : 'ltr'; el.style.opacity = 1; }, 400);
-}, 2400);
-
 /* ============================================================
    BOOT
    ============================================================ */
@@ -839,11 +830,10 @@ const tagTimer = setInterval(() => {
   $('introStat').textContent = `${sky.planes.length} notes in the sky right now`;
 
   // wait for the Earth's textures (max ~4s), keep the intro short for regulars
-  const minIntro = REDUCED ? 200 : returning ? 900 : 2300;
-  while ((!texturesReady && performance.now() - t0 < 4500) || performance.now() - t0 < minIntro) await new Promise(r => setTimeout(r, 120));
+  const minIntro = REDUCED ? 200 : returning ? 1900 : 4200   /* long enough to see the tagline change languages */;
+  while ((!texturesReady && performance.now() - t0 < 5000) || performance.now() - t0 < minIntro) await new Promise(r => setTimeout(r, 120));
 
   $('intro').classList.add('hide');
-  clearInterval(tagTimer);
   sky.cam.tr = 8.6;
   sky.autoSpin = true;
   setTimeout(() => { $('hint').style.opacity = 0.55; }, 9000);

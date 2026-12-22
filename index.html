@@ -39,13 +39,35 @@
 <div id="peek"></div>
 
 <div id="intro">
-  <div class="plane">🛩️</div>
+  <div class="plane" aria-hidden="true"><svg viewBox="0 0 120 100" width="76" height="64"><path d="M114 8 6 46l34 14z" fill="#fffbe0"/><path d="M114 8 40 60l6 32z" fill="#cdbb62"/><path d="M114 8 46 92l16-24z" fill="#a89545"/><path d="M114 8 53 64l35 21z" fill="#fdf0a4"/><path d="M27 48.500 78 26M36 53 84 28M68 70 100 38M78 76 104 40" stroke="#a9c4e6" stroke-width="1" fill="none" opacity=".75"/></svg></div>
   <h2>Paper <span>Skies</span></h2>
-  <div id="tag">say the thing you can't tell anyone</div>
+  <div id="tag"><span lang="en">say the thing you can't tell anyone</span></div>
   <p>Write it down. It folds into a paper plane and circles the Earth for 7 days — anonymous, read by strangers everywhere. Then it's gone forever.</p>
   <div class="bar"><i></i></div>
   <div id="introStat">warming up the sky…</div>
 </div>
+
+<script>
+/* the tagline, flicking through the ten most spoken languages. Inline so it runs from the first paint. */
+(function(){
+  var L=[['en',"say the thing you can't tell anyone"],['zh','说出你无法告诉任何人的话'],['hi','वो कहो जो तुम किसी से नहीं कह सकते'],['es','di lo que no puedes decirle a nadie'],['ar','قل ما لا تستطيع قوله لأحد'],['fr','dis ce que tu ne peux dire à personne'],['bn','যে কথা কাউকে বলতে পারো না, এখানে বলো'],['pt','diga o que você não consegue contar a ninguém'],['ru','скажи то, что не можешь сказать никому'],['id','katakan yang tak bisa kamu ceritakan ke siapa pun']];
+  var box=document.getElementById('tag'),intro=document.getElementById('intro'),i=0;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  try{i=(+localStorage.getItem('ps_tag')||0)%10}catch(e){}
+  function show(){
+    var s=document.createElement('span');
+    s.lang=L[i][0];s.dir=L[i][0]==='ar'?'rtl':'ltr';s.textContent=L[i][1];
+    box.replaceChildren(s);
+    var room=Math.min(innerWidth-40,560),w=s.offsetWidth;
+    if(w>room)s.style.fontSize=(24*room/w)+'px';
+  }
+  if(i)show();
+  var t=setInterval(function(){
+    if(intro.classList.contains('hide')){clearInterval(t);try{localStorage.setItem('ps_tag',(i+1)%10)}catch(e){}return}
+    i=(i+1)%10;show();
+  },420);
+})();
+</script>
 
 <div class="hud hud-top">
   <div class="brand">
