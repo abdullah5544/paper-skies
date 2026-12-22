@@ -3,6 +3,7 @@
    ============================================================ */
 import { Sky } from './sky.js';
 import { guardCheck, crisisCheck } from './guard.js';
+import { placeNear } from './places.js';
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbzQYtRcdXwyizl_LLcR6_GvEZvpPeedhbcmzo6vAOPgUJmQ10Wc4L7afh_oGVL-C9Ld6A/exec';
 const WEEK = 7 * 864e5;
@@ -162,7 +163,7 @@ if (/[?&]debug/.test(location.search)) window.__sky = sky;
 sky.cam.r = REDUCED ? 8.6 : 40; sky.cam.tr = REDUCED ? 8.6 : 40;
 function tickClock() {
   const t = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  $('liveTime').textContent = ` as of ${t}`;
+  $('liveTime').textContent = `as of ${t}`;
 }
 tickClock();
 setInterval(() => { sky.updateSun(); tickClock(); }, 60000);
@@ -271,6 +272,11 @@ canvas.addEventListener('pointermove', e => {
   if (!sky.dragging) { hover(e.clientX, e.clientY); return; }
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   moved += Math.abs(dx) + Math.abs(dy);
+  if (sky.ride) {                                   // riding: look around from behind the plane
+    sky.ride.yaw = Math.max(-2.6, Math.min(2.6, sky.ride.yaw - dx * 0.006));
+    sky.ride.pitch = Math.max(-0.25, Math.min(0.9, sky.ride.pitch + dy * 0.005));
+    lastX = e.clientX; lastY = e.clientY; return;
+  }
   const k = 0.0045 * (sky.cam.r / 8.6);
   sky.cam.ttheta += dx * k;
   sky.cam.vel = dx * k * 0.9;
@@ -286,19 +292,20 @@ const endPtr = e => {
   if (moved < 9 && pdown) tapAt(e.clientX, e.clientY);
   pdown = null;
   clearTimeout(endPtr._t);
-  endPtr._t = setTimeout(() => { if (!sky.dragging) sky.autoSpin = true; }, 7000);
+  endPtr._t = setTimeout(() => { if (!sky.dragging && !sky.ride) sky.autoSpin = true; }, 7000);
 };
 canvas.addEventListener('pointerup', endPtr);
 canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('wheel', e => { sky.cam.tr = Math.min(22, Math.max(4.2, sky.cam.tr + e.deltaY * 0.006)); }, { passive: true });
 
 function tapAt(x, y) {
+  if (sky.ride || opening) return;
   const p = sky.pickAt(x, y, IS_TOUCH ? 40 : 28);
   if (p) openNote(p);
 }
 let hoverRaf = 0;
 function hover(x, y) {
-  if (IS_TOUCH || hoverRaf) return;
+  if (IS_TOUCH || hoverRaf || sky.ride) return;
   hoverRaf = requestAnimationFrame(() => {
     hoverRaf = 0;
     const p = sky.pickAt(x, y, 24);
@@ -317,11 +324,33 @@ function hover(x, y) {
 /* ============================================================
    READING
    ============================================================ */
-let current = null;
+let current = null, opening = false;
 const readOv = $('readOv'), readCard = $('readCard');
+
+/* a picture of the pad exactly as it sits on screen, for the 3D sheet to wear */
+function pageOf(card, textEl, text) {
+  const r = card.getBoundingClientRect(), tr = textEl.getBoundingClientRect(), k = Math.min(2, 1400 / r.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(r.width * k); c.height = Math.round(r.height * k);
+  const x = c.getContext('2d'); x.scale(k, k);
+  const g = x.createLinearGradient(0, 14, 0, r.height * 0.45);
+  g.addColorStop(0, '#fef9c9'); g.addColorStop(1, '#fdf6b8');
+  x.fillStyle = g; x.fillRect(0, 0, r.width, r.height);
+  x.fillStyle = '#c2b15c'; x.fillRect(0, 0, r.width, 14);
+  const top = tr.top - r.top, left = tr.left - r.left;
+  x.fillStyle = '#a9c4e6';
+  for (let y = top + 30; y < r.height - 6; y += 31) x.fillRect(left, y, r.width - left - 20, 1);
+  x.fillStyle = '#e58b8b'; x.fillRect(44, 14, 1, r.height); x.fillRect(47, 14, 1, r.height);
+  const cs = getComputedStyle(textEl), size = parseFloat(cs.fontSize), rtl = isRTL(text);
+  const lines = wrap(x, text, tr.width, `500 ${size}px Caveat, cursive`);
+  x.fillStyle = '#1d2742'; x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = rtl ? 'right' : 'left';
+  lines.forEach((ln, i) => { const y = top + 23 + i * 31; if (y < r.height - 8) x.fillText(ln, rtl ? left + tr.width : left, y); });
+  return { canvas: c, rect: { x: r.left, y: r.top, w: r.width, h: r.height } };
+}
 
 function openNote(p, isMineTap = false) {
   const msg = p.msg;
+  if (sky.ride) endRide();
   current = p;
   sky.highlightId = msg.id;
   sky.focusPlane(p);
@@ -344,9 +373,16 @@ function openNote(p, isMineTap = false) {
   $('reportBtn').hidden = p.mine;
   renderReacts();
 
-  readCard.classList.remove('unfold'); void readCard.offsetWidth;
-  if (!REDUCED) readCard.classList.add('unfold');
-  readOv.classList.add('show');
+  opening = true;
+  sky.dropActs(p);
+  whoosh(0.35);
+  sky.openPaper(p, pageOf(readCard, $('text'), msg.t), () => {
+    if (current !== p) return;
+    opening = false;
+    readOv.classList.add('show');
+    // the real page has faded in on top; the 3D one can rest
+    setTimeout(() => { const a = sky.acts.find(a => a.p === p && a.kind === 'open'); if (a && current === p) { a.hidden = true; a.sheet.mesh.visible = false; } }, 320);
+  });
 
   if (!readSet.has(msg.id)) {
     readSet.add(msg.id); saveRead();
@@ -381,10 +417,40 @@ document.getElementById('reacts').addEventListener('click', e => {
 });
 
 function closeRead() {
+  const p = current;
   readOv.classList.remove('show');
   sky.highlightId = null;
-  current = null;
+  current = null; opening = false;
+  if (p) { const a = sky.acts.find(a => a.p === p); if (a) a.hidden = false; sky.closePaper(p); }
 }
+
+/* ---------------- ride along with a plane ---------------- */
+let rideTimer = 0;
+function startRide(p) {
+  readOv.classList.remove('show');
+  sky.highlightId = null; current = null; opening = false;
+  $('peek').classList.remove('show');
+  document.body.classList.add('riding');
+  sky.startRide(p);
+  whoosh(0.8);
+  const label = () => {
+    const g = sky.groundOf(p);
+    $('ridePlace').textContent = 'near ' + placeNear(g.lat, g.lon);
+    $('rideLight').textContent = g.sun > 0.12 ? 'daylight below' : g.sun < -0.12 ? 'night below' : 'on the edge of day and night';
+  };
+  label(); clearInterval(rideTimer); rideTimer = setInterval(label, 900);
+  $('rideWhose').textContent = p.mine ? 'Riding with your note' : "Riding with a stranger's note";
+}
+function endRide() {
+  if (!sky.ride) return;
+  clearInterval(rideTimer);
+  document.body.classList.remove('riding');
+  sky.stopRide();
+  clearTimeout(endPtr._t);
+  endPtr._t = setTimeout(() => { if (!sky.dragging && !sky.ride) sky.autoSpin = true; }, 4000);
+}
+$('rideBtn').onclick = () => { if (current) startRide(current); };
+$('rideEnd').onclick = endRide;
 $('closeRead').onclick = closeRead;
 readOv.addEventListener('click', e => { if (e.target === readOv) closeRead(); });
 
@@ -402,8 +468,7 @@ function catchOne(silent) {
   if (!p) { toast('The sky is quiet right now. Be the first to write ✍️'); return; }
   if (current) closeRead();
   sky.focusPlane(p);
-  if (!silent) whoosh(0.5);
-  setTimeout(() => openNote(p), REDUCED ? 50 : 650);
+  setTimeout(() => openNote(p), REDUCED ? 50 : 260);
 }
 $('nextBtn').onclick = () => {
   const unreadLeft = sky.planes.filter(p => !p.mine && !readSet.has(p.msg.id)).length;
@@ -547,8 +612,7 @@ $('moods').addEventListener('click', e => {
   mood = b.dataset.m;
 });
 $('writeBtn').onclick = () => {
-  closeRead();
-  composeCard.classList.remove('folding');
+  closeRead(); endRide();
   $('warn').hidden = true; $('care').hidden = true; careAck = false;
   $('rules').hidden = !!store.get('ps_rules');
   sendBtn.disabled = false;
@@ -598,19 +662,19 @@ async function send() {
   store.set('ps_sent', store.get('ps_sent', 0) + 1);
   total++;
 
-  composeCard.classList.add('folding');
-  whoosh(); buzz([10, 40, 20]);
-  setTimeout(() => {
-    composeOv.classList.remove('show');
-    msgEl.value = ''; $('count').textContent = '0 / 500';
-    sendBtn.disabled = false;
-    known.set(msg.id, msg);
-    const p = sky.addPlane(msg, { mine: true, unread: false, phase: 0 });
-    sky.launch(p);
-    readSet.add(msg.id); saveRead();
-    updateCounts(); refreshMine();
-    toast("It's up there now 🛩️ Come back later to see who felt it", 4600);
-  }, REDUCED ? 60 : 1100);
+  msgEl.blur(); msgEl.scrollTop = 0;
+  const page = pageOf(composeCard, msgEl, text);
+  composeOv.classList.remove('show');
+  buzz([10, 40, 20]); crease(0.15); crease(0.7); crease(1.35);
+  setTimeout(() => whoosh(), REDUCED ? 0 : 1850);
+  msgEl.value = ''; $('count').textContent = '0 / 500';
+  sendBtn.disabled = false;
+  known.set(msg.id, msg);
+  const p = sky.addPlane(msg, { mine: true, unread: false, phase: 0 });
+  readSet.add(msg.id); saveRead();
+  updateCounts(); refreshMine();
+  sky.launch(p, page);
+  setTimeout(() => toast("It's up there now 🛩️ Come back later to see who felt it", 4600), REDUCED ? 60 : 5000);
 }
 
 /* ============================================================
@@ -718,6 +782,16 @@ function whoosh(vol = 1) {
   const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.45 * vol, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
   s.connect(f).connect(g).connect(ac.destination); s.start(t);
 }
+/* the dry little snap of a fold being pressed flat */
+function crease(at = 0) {
+  if (!soundOn || !ac) return;
+  const t = ac.currentTime + at, n = Math.floor(ac.sampleRate * 0.22), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * (Math.random() < 0.3 ? 1 : 0.25);
+  const s = ac.createBufferSource(); s.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1900;
+  const g = ac.createGain(); g.gain.value = 0.22;
+  s.connect(f).connect(g).connect(ac.destination); s.start(t);
+}
 function chime() {
   if (!soundOn || !ac) return;
   const t = ac.currentTime;
@@ -738,7 +812,8 @@ function milestone() {
 
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if ($('aboutOv').classList.contains('show')) $('aboutOv').classList.remove('show');
+  if (sky.ride) endRide();
+  else if ($('aboutOv').classList.contains('show')) $('aboutOv').classList.remove('show');
   else if (readOv.classList.contains('show')) closeRead();
   else if (composeOv.classList.contains('show')) closeCompose();
 });
