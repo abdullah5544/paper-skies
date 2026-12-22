@@ -112,6 +112,9 @@ export function orbitPaperMaterial(sunDir, earthR) {
         float ln = abs(fract(vUv.y * 16.0) - 0.5) * 2.0;
         float rule = smoothstep(1.0 - 0.10 - px * 2.0, 1.0, ln) * (1.0 - smoothstep(0.12, 0.4, px));
         c = mix(c, c * vec3(0.55, 0.70, 0.95), rule * 0.7);
+        // stay under the bloom threshold: paper glows, it does not burn out
+        float mx = max(c.r, max(c.g, c.b));
+        c *= min(1.0, 1.0 / max(mx, 1e-3));
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -153,6 +156,7 @@ export class Sheet {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.mesh.renderOrder = 5;
+    this.mesh.layers.set(1);              // drawn after bloom, so it matches the page on screen exactly
     scene.add(this.mesh);
     this.half = DART_HALF;
   }

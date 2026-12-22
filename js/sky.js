@@ -633,7 +633,7 @@ export class Sky {
         }
       }
       if (over) { this.acts.splice(i, 1); this._endAct(a); continue; }
-      if (!a.hidden) m.visible = true;
+      m.visible = !a.hidden && !this._occluded(this.camera.position, A.p);
       m.position.copy(A.p); m.quaternion.copy(A.q); m.scale.setScalar(A.s);
     }
   }
@@ -968,7 +968,14 @@ export class Sky {
   }
 
   draw() {
+    const r = this.renderer, cam = this.camera;
     if (this.post) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
+    else r.render(this.scene, cam);
+    if (this.sheets && this.sheets.some(s => s.mesh.visible)) {
+      r.autoClear = false; r.setRenderTarget(null); r.clearDepth();
+      cam.layers.set(1);
+      r.render(this.scene, cam);
+      cam.layers.set(0); r.autoClear = true;
+    }
   }
 }

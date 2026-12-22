@@ -1,5 +1,5 @@
 /* Paper Skies service worker — v5 */
-const VERSION = 'ps-v5.0';
+const VERSION = 'ps-v5.1';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/sky.js', 'js/guard.js', 'js/paper.js', 'js/places.js',
   'vendor/three/three.module.min.js',
